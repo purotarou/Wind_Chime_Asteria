@@ -1,0 +1,66 @@
+#voyage {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#11204452, transparent 18%, transparent 74%, #15203987);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  text-shadow: 0 1px 4px #1e385a;
+  animation: embark 0.51s ease-out;
+}
+@keyframes embark {
+  from {
+    box-shadow: inset 0 0 14vw 44vw #fff3ce;
+  }
+  to {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+}
+#voyage.fade {
+  box-shadow: inset 0 0 14vw 44vw #fff3ce;
+  transition: box-shadow 0.44s ease-in;
+}
+#voyage button,
+#lyreExit {
+  position: absolute;
+  right: 4vw;
+  top: 5vh;
+  border-radius: 24px;
+  padding: 10px 20px;
+  background: #1728458f;
+  color: #fff9e9;
+  border: 1px solid #fff3ceb5;
+  font-size: 14px;
+}
+#voyage > div {
+  margin-bottom: 5.1vh;
+  display: grid;
+  text-align: center;
+  justify-items: center;
+  gap: 8px;
+}
+#voyage small {
+  font-size: 13px;
+  letter-spacing: 0.6em;
+  color: #fff0a9;
+}
+#voyage strong {
+  font:
+    700 clamp(21px, 3.4vh, 42px) 'Hiragino Mincho ProN',
+    serif;
+  letter-spacing: 0.135em;
+}
+#voyage span {
+  width: 224px;
+  height: 3px;
+  background: #233e5470;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#voyage i {
+  display: block;
+  height: 100%;
+  background: #ffefa6;
+  transform-origin: left;
+}

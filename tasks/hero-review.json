@@ -1,0 +1,5 @@
+{
+  "provider": "gemini",
+  "files": ["media/Ryuka.png","media/ryuka-views.jpg"],
+  "task": "Compare the supplied character design and the three actual orthographic renders of the original 3D model as an animation supervisor. In Japanese, first describe what is on the back of this model to confirm you see it. Then give up to three concrete high-value runtime skinning or shading corrections. Focus on which parts may intersect when animating and how to retain the expression. Under 380 Japanese characters. If you cannot view both images, state the limitation and stop."
+}

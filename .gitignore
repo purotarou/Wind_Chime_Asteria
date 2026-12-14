@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+checks/
+discussion/
+snake.html
+Asteria-source.zip
+media/Asteria.mp4

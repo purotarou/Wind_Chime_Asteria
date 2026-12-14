@@ -1,0 +1,5 @@
+{
+ "provider":"gemini",
+ "files":[],
+ "task":"Answer directly in <=100 words, without tools. Check the rotation math for the protagonist in Three.js. All rest bone axes are identity in the common model frame, mesh arms angled out by Rz(a) from vertical. The animation assumes arms vertical. To retarget the arm I set upper=Qupper * Rz(-a), local elbow=Rz(a)*Qelbow*Rz(-a). Correct? Name one sanity test. No other recommendations."
+}

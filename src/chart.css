@@ -1,0 +1,324 @@
+/* The large chart can be tapped without scrolling away from its destinations. */
+#modal[data-mode='map'] section {
+  width: min(93vw, 1050px, calc(74dvh + 425px));
+  max-width: 93vw;
+  max-height: 94dvh;
+  background:
+    radial-gradient(ellipse at 25% 0%, #fffef0, #fff9e90a 74%),
+    linear-gradient(145deg, #fff9e9 55%, #f4e8ce);
+  border-radius: 18px;
+  box-shadow:
+    0 16px 68px #0e223873,
+    inset 0 0 0 1px #bb985b,
+    inset 0 0 0 5px #fff8ed,
+    inset 0 0 0 6px #caaf745e;
+}
+#modal[data-mode='map'] header h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#modal[data-mode='map'] header h1:before {
+  content: '✧';
+  font: 26px Georgia;
+  color: #ba8850;
+  letter-spacing: 0;
+}
+#modal[data-mode='map'] header h1:after {
+  content: 'A S T E R I A';
+  font: 600 11px Georgia;
+  letter-spacing: 0.24em;
+  color: #976b3c;
+  border-left: 1px solid #b5955e80;
+  padding-left: 16px;
+}
+#modal[data-mode='map'] #content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.62fr) minmax(315px, 1fr);
+  grid-template-rows: auto auto auto auto min-content;
+  column-gap: 27px;
+  align-content: center;
+  align-items: center;
+}
+#modal[data-mode='map'] #chart {
+  grid-area: 1/1/6/2;
+  width: min(100%, calc(94dvh - 124px));
+  margin: 19px auto 0;
+  box-shadow:
+    0 0 0 1px #9c7136,
+    0 0 0 4px #fff9e8,
+    0 0 0 5px #bc9c66b3,
+    0 2px 7px #6c441812;
+}
+#guideStats {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  color: #80602d;
+  font-weight: 600;
+  font-size: 14px;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 12px 2px;
+  border-bottom: 1px solid #b79d6655;
+  border-top: 1px solid #b79d6655;
+}
+#legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  row-gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #465568;
+  padding: 7px 4px;
+}
+#legend span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#legend i {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #bc9250;
+  box-shadow: 0 0 0 2px #b6894526;
+  border-radius: 50%;
+  background: #27445a;
+  color: var(--swatch);
+  font: 16px serif;
+}
+#modal[data-mode='map'] #mapHint {
+  justify-self: stretch;
+  padding: 8px;
+  margin: 0 0 12px;
+  background: #dfd2ad45;
+  border-radius: 7px;
+  color: #2b6062;
+  font-size: 13px;
+}
+#modal[data-mode='map'] #mapHint:disabled {
+  color: #605f54;
+}
+#modal[data-mode='map'] #warps {
+  gap: 9px;
+}
+#modal[data-mode='map'] #warps button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 4px;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid #26445b;
+  transition:
+    filter 0.16s,
+    transform 0.16s;
+}
+#warps button:disabled {
+  opacity: 1;
+  color: #847658;
+  background: #e8e0ce !important;
+  border-color: #d8cdb6 !important;
+}
+#warps button:enabled:hover,
+button#course:hover {
+  filter: brightness(1.32);
+  transform: translateY(-1px);
+}
+#warps #dock {
+  background: #fef6dc;
+  color: #514737;
+  border-color: #ac8b4f !important;
+}
+#warps button svg {
+  width: 17px;
+  height: 17px;
+}
+#course {
+  margin-top: 13px;
+  padding: 13px 4px;
+  font-weight: 600;
+  align-self: start;
+}
+@media (max-width: 950px), (max-height: 685px) {
+  #modal[data-mode='map'] #content {
+    column-gap: 18px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(274px, 1fr);
+  }
+  #modal[data-mode='map'] #warps button {
+    padding: 9px 3px;
+    font-size: 13px;
+  }
+  #legend {
+    row-gap: 6px;
+    padding: 3px 6px;
+    font-size: 13px;
+  }
+  #guideStats {
+    font-size: 13px;
+    padding: 9px 0;
+  }
+  #modal[data-mode='map'] #chart {
+    width: min(100%, calc(94dvh - 95px));
+    margin-top: 13px;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait), (max-width: 640px) {
+  #modal[data-mode='map'] section {
+    width: min(93vw, 540px);
+    padding: 15px 18px 19px;
+  }
+  #modal[data-mode='map'] #content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+  #modal[data-mode='map'] header {
+    padding-bottom: 8px;
+  }
+  #modal[data-mode='map'] h1 {
+    font-size: 18px;
+  }
+  #modal[data-mode='map'] header h1:after {
+    display: none;
+  }
+  #modal[data-mode='map'] #chart {
+    width: min(100%, max(225px, calc(94dvh - 377px)));
+    margin: 11px auto;
+  }
+  #modal[data-mode='map'] #warps {
+    gap: 7px;
+  }
+  #modal[data-mode='map'] #mapHint {
+    margin: 0;
+    font-size: 12px;
+    padding: 6px;
+  }
+  #modal[data-mode='map'] #warps button {
+    font-size: 12px;
+    padding: 9px 1px;
+    gap: 3px;
+  }
+  #legend {
+    display: flex;
+    justify-content: space-between;
+    padding: 0;
+    font-size: 11px;
+  }
+  #legend span {
+    gap: 4px;
+  }
+  #legend i {
+    width: 16px;
+    height: 16px;
+    font-size: 12px;
+  }
+  #guideStats {
+    margin: 0;
+    padding: 6px;
+    font-size: 12px;
+  }
+  #course {
+    margin-top: 2px;
+    font-size: 12px;
+    padding: 10px;
+  }
+}
+@media (min-aspect-ratio: 7/5) and (max-height: 575px) {
+  #modal[data-mode='map'] section {
+    max-width: 95vw;
+    width: min(94vw, 800px);
+    padding: 10px 18px 15px;
+  }
+  #modal[data-mode='map'] #content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(263px, 1fr);
+    grid-template-rows: repeat(5, min-content);
+    column-gap: 13px;
+    row-gap: 0;
+  }
+  #modal[data-mode='map'] #chart {
+    width: min(100%, calc(94dvh - 87px));
+    margin: 12px auto 5px;
+  }
+  #modal[data-mode='map'] #mapHint {
+    margin: 2px 0 8px;
+    font-size: 11px;
+    padding: 4px;
+  }
+  #modal[data-mode='map'] #warps {
+    gap: 6px;
+  }
+  #modal[data-mode='map'] #warps button {
+    font-size: 12px;
+    padding: 8px 2px;
+    gap: 3px;
+  }
+  #legend {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 11px;
+  }
+  #legend span {
+    gap: 3px;
+  }
+  #legend i {
+    width: 15px;
+    height: 15px;
+    font-size: 12px;
+    box-shadow: none;
+  }
+  #guideStats {
+    margin: 6px 0 1px;
+    padding: 5px;
+    font-size: 11px;
+  }
+  #course {
+    margin-top: 6px;
+    font-size: 12px;
+    padding: 9px;
+  }
+}
+@media (max-width: 365px) and (max-height: 650px) {
+  #modal[data-mode='map'] section {
+    max-height: 97dvh;
+    padding: 10px 12px 11px;
+  }
+  #modal[data-mode='map'] #chart {
+    width: min(100%, max(201px, calc(97dvh - 344px)));
+    margin: 8px auto;
+  }
+  #modal[data-mode='map'] #warps {
+    gap: 5px;
+  }
+  #modal[data-mode='map'] #warps button {
+    font-size: 11px;
+    padding: 7px 2px;
+  }
+  #modal[data-mode='map'] #content {
+    gap: 5px;
+  }
+  #modal[data-mode='map'] #guideStats {
+    display: none;
+  }
+  #modal[data-mode='map'] #legend {
+    font-size: 10px;
+  }
+}
+@media (min-aspect-ratio: 7/5) and (max-height: 375px) {
+  #modal[data-mode='map'] #guideStats {
+    display: none;
+  }
+  #modal[data-mode='map'] #content {
+    grid-template-rows: repeat(4, min-content);
+  }
+  #modal[data-mode='map'] #chart {
+    grid-area: 1/1/5/2;
+    width: min(100%, calc(94dvh - 96px));
+  }
+}

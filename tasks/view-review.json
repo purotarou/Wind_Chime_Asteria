@@ -1,0 +1,5 @@
+{
+  "provider":"gemini",
+  "files":["media/morning.jpg"],
+  "task":"Review this actual opening frame. In Japanese, first describe the visible left and right landmarks so we know you saw it. Recommend just three concrete adjustments to improve foreground depth, warm light, and placement of the small white flying guide with teal wings that we are about to add. Do not assume the guide is visible now. Under 360 characters. Use only the attached image. If you cannot see it, say so."
+}

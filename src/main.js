@@ -1,0 +1,120 @@
+import { cloudShade, follow, daylightTime, weatherWeight } from './daylight.js'
+import { breeze } from './breeze.js'
+import { rendererSettings, quality } from './quality.js'
+import { details } from './details.js'
+import { whale } from './leviathan.js'
+import { heavens, amber, dusk } from './skytime.js'
+import { T, V, C, pi } from './art.js'
+import { landscape, height, clock } from './land.js'
+import { meadow } from './grove.js'
+import { obstacles, ground, collide } from './space.js'
+import { temple } from './temple.js'
+import { play } from './play.js'
+import { hero } from './hero.js'
+import { loadRyuka } from './ryuka.js'
+const veil = document.getElementById('veil')
+const surface = document.createElement('canvas')
+if (!surface.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })) {
+  veil.innerHTML =
+    '<span>WebGL 2 を有効にしてください</span><p>ハードウェアアクセラレーションを有効にして、もう一度開いてください。</p>'
+  throw new Error('WebGL 2 unavailable')
+}
+const render = new T.WebGLRenderer({
+  canvas: surface,
+  antialias: true,
+  powerPreference: 'high-performance',
+})
+render.shadowMap.enabled = true
+render.shadowMap.type = T.PCFSoftShadowMap
+document.body.prepend(render.domElement)
+const scene = new T.Scene(),
+  cam = new T.PerspectiveCamera(53, 1, 0.045, 520)
+scene.background = C('#9ce2ff')
+scene.fog = new T.FogExp2('#9cd8ff', 0.00915)
+const light = new T.DirectionalLight(0xffedc6, 2.83)
+light.castShadow = true
+light.shadow.mapSize.set(2048, 2048)
+Object.assign(light.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 0.5, far: 90 })
+light.shadow.normalBias = 0.019
+light.shadow.bias = -0.00024
+const ambient = new T.HemisphereLight(0xd4e7ff, 0xbab0dd, 1.47)
+light.shadow.camera.updateProjectionMatrix()
+scene.add(light, light.target, ambient)
+const budget = rendererSettings(render, cam, light)
+T.DefaultLoadingManager.onError = () => {
+  veil.innerHTML =
+    '<span>空の画像を読み込めませんでした</span><p>単体版 Asteria.html をもう一度開いてください。</p>'
+}
+const protagonist = loadRyuka().catch((error) => {
+  console.warn('リュカを従来モデルで表示します。', error)
+  return null
+})
+const { sky, ground: land, reflect } = landscape(scene)
+const world = temple(scene),
+  grassUpdate = meadow(scene),
+  player = hero(scene, await protagonist),
+  pos = player.root.position
+pos.set(0, height(0, 28), 28)
+player.root.rotation.y = pi
+const garden = details(scene, land)
+cloudShade(land.material)
+const game = play({ scene, cam, render, world, player })
+const weather = heavens(scene, light, ambient, world.windows)
+const spirit = whale(scene),
+  wind = breeze(scene)
+let last = performance.now()
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.075, (now - last) * 0.001))
+  last = now
+  const t = game.update(dt)
+  clock.value = t
+  weather(t, dt, game.night, game.state.lit.length === 3, pos, game.sunset)
+  garden(t)
+  spirit(game.film.time, dt, game.state.lit.length === 3)
+  light.position.copy(pos).add(V(-27, 32 - amber.value * 22, -22 - amber.value * 8))
+  light.target.position.copy(pos)
+  sky.position.copy(cam.position)
+  world.update(t)
+  grassUpdate(cam, pos)
+  wind(t, dt, pos, cam)
+  follow.value.copy(pos)
+  follow.value.y += 1.218
+  if (!player.root.visible || game.film.active || game.ferry.active) follow.value.y = -1000
+  daylightTime.value = t
+  weatherWeight.value = 1 - dusk.value - 0.46 * amber.value
+  budget(dt, game.stats.speed > 1)
+  reflect(
+    render,
+    scene,
+    cam,
+    pos,
+    quality.level,
+    quality.scale,
+    player.root.visible && !game.stats.air,
+    game.stats.riding && player.root.visible,
+    player.root.rotation.y,
+    game.stats.speed
+  )
+  game.draw()
+  if (veil.isConnected && veil.style.opacity !== '0' && sky.material.uniforms.map.value.image) {
+    veil.style.opacity = '0'
+    setTimeout(() => veil.remove(), 520)
+  }
+  requestAnimationFrame(frame)
+}
+if (import.meta.env.DEV)
+  window.test = {
+    obstacles,
+    ground,
+    collide,
+    player,
+    render,
+    cam,
+    pos,
+    scene,
+    game,
+    world,
+    height,
+    set: (yaw, pitch, zoom) => Object.assign(game.targetView, { yaw, pitch, zoom }),
+  }
+requestAnimationFrame(frame)

@@ -1,0 +1,5 @@
+{
+"provider":"gemini",
+"files":["src/drift.js"],
+"task":"Return code only. Write a concise runnable Node test file tests/rig.mjs, ESM, node:test and node:assert/strict, no browser, no writes. Test createDrift imported from ../src/drift.js. Cover zero-dt freeze, snap after teleport, yaw at PI seam, 30hz vs 120hz after one second, finite decay to hidden on target=null. Then parse readFileSync('assets/Ryuka.glb') JSON chunk via Buffer readUInt32LE(12) offset20. Assert glTF 2.0, 24 joints, name of mesh Ryuka, skinned POSITION count 47196, index count 74720*3, verify every vertex weights sum to 1 and joint IDs less than 24 using binary chunk immediately after JSON 8-byte chunk header, strides tightly packed, JOINTS_0 u8x4 and WEIGHTS_0 float32x4. Node standard APIs only. Do not inspect or run anything. Limit 85 lines."
+}

@@ -1,0 +1,150 @@
+#lyre {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(#10294730, transparent 22%, transparent 52%, #0a16229c);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+#lyreExit {
+  font-size: 13px;
+  min-height: 40px;
+}
+.scoreboard {
+  pointer-events: auto;
+  width: min(660px, 94vw);
+  padding: 13px 22px 17px;
+  margin-bottom: max(3.3vh, env(safe-area-inset-bottom));
+  border: 1px solid #ffefc39e;
+  box-shadow:
+    0 8px 28px #0b203952,
+    inset 0 0 0 4px #fff1;
+  border-radius: 21px;
+  text-align: center;
+  background: linear-gradient(155deg, #152744e0, #182d40d6);
+  backdrop-filter: blur(10px);
+}
+.scoreboard strong {
+  font:
+    700 19px 'Hiragino Mincho ProN',
+    serif;
+  letter-spacing: 0.21em;
+  color: #fff1bf;
+}
+.scoreboard p {
+  font-size: 13px;
+  margin: 4px 0 10px;
+  line-height: 1.6;
+}
+#strings,
+#take {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#strings button {
+  flex: 1;
+  border: 1px solid var(--glint);
+  background: linear-gradient(#f9edcf15, #fff1);
+  position: relative;
+  border-radius: 8px 8px 15px 15px;
+  padding: 10px 0 9px;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  transition:
+    box-shadow 0.18s,
+    transform 0.17s,
+    color 0.2s;
+  color: var(--glint);
+  font-weight: 700;
+}
+#strings button:hover {
+  background-color: #fff1;
+}
+#strings button.playing {
+  box-shadow:
+    0 0 12px var(--glint),
+    inset 0 0 8px var(--glint);
+  background: var(--glint);
+  color: #1c3544;
+  transform: translateY(3px);
+}
+#take {
+  margin-top: 12px;
+  gap: 10px;
+}
+#take button {
+  border: 1px solid #fff7df77;
+  padding: 8px 20px;
+  background: #fff1;
+  border-radius: 30px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+#take button:not(:disabled):hover {
+  background: #fffcde38;
+}
+#take button.working {
+  color: #ffccba;
+  background: #972e50a6;
+}
+#take button:disabled {
+  opacity: 0.59;
+  cursor: default;
+}
+@media (max-width: 580px), (max-height: 545px) {
+  .scoreboard {
+    padding: 11px 10px;
+    border-radius: 14px;
+  }
+  .scoreboard strong {
+    font-size: 15px;
+  }
+  .scoreboard p {
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 4px 0 8px;
+  }
+  #strings button {
+    font-size: 13px;
+    min-height: 41px;
+    border-radius: 7px;
+  }
+  #strings,
+  #take {
+    gap: 4px;
+  }
+  #take {
+    margin-top: 8px;
+  }
+  #take button {
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+  #strings kbd {
+    display: none;
+  }
+  #lyreExit {
+    font-size: 12px;
+    padding: 8px 13px;
+  }
+}
+@media (max-height: 545px) {
+  .scoreboard {
+    width: min(560px, 92vw);
+    padding: 6px 14px;
+    margin-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .scoreboard strong {
+    display: none;
+  }
+  #take button {
+    padding: 6px 15px;
+  }
+  #lyreExit {
+    top: 10px;
+    right: 14px;
+  }
+}

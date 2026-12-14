@@ -1,0 +1,173 @@
+import { horizon } from './horizon.js'
+import { nightSky, dusk, amber, afterglow } from './skytime.js'
+import { T, C, pi, sin, cos, rand, mesh } from './art.js'
+import { lagoon, mirrorWater } from './sea.js'
+import skyURL from '../assets/sky.png'
+export const clock = { value: 0 }
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+const hill = (x, z, a, b, w, d) => Math.exp(-(((x - a) / w) ** 2 + ((z - b) / d) ** 2))
+export function height(x, z) {
+  const h =
+    -6 +
+    21 * hill(x, z, -5, 35, 30, 24) +
+    11 * hill(x, z, 13, 3, 19, 18) +
+    13 * hill(x, z, -23, -11, 17, 18) +
+    17 * hill(x, z, 4, -46, 27, 20) +
+    10 * hill(x, z, -10, -27, 15, 21) +
+    15 * hill(x, z, 40, -25, 14, 15) +
+    19 * hill(x, z, -45, 22, 13, 14) +
+    18 * hill(x, z, 25, 47, 15, 15)
+  return (
+    h -
+    11 * hill(x, z, 3, -17, 15, 13) -
+    3.3 * hill(x, z, -12, -29, 17, 12) +
+    sin(x * 0.23 + z * 0.1) * 0.82 +
+    sin(z * 0.37 - x * 0.12) * 0.49 +
+    sin(x * 0.54 + z * 0.43) * 0.18 +
+    cos(z * 0.67 - x * 0.43) * 0.08
+  )
+}
+export const pathX = (z) =>
+  z > 0
+    ? 5 + 5 * sin((28 - z) * 0.22 - 1.57) + 4 * Math.exp((-z * z) / 50)
+    : 4.05 + sin(z * 0.35) * 1.8 + Math.max(z, -20) * 1.16 + Math.max(0, -z - 20) * 0.91
+export function trail(x, z) {
+  const main = Math.abs(x - pathX(z)) * (z < 0 ? 0.68 : 0.9)
+  return Math.min(
+    main,
+    Math.abs(z - (-14 + sin(x * 0.16) * 4)) + 0.6 + Math.max(0, Math.abs(x + 17) - 10),
+    Math.abs(z - 42 + sin(x * 0.24) * 3) + 0.6 + Math.max(0, Math.abs(x - 12) - 12)
+  )
+}
+export const bells = [
+  [10, 7, '潮騒の風車'],
+  [-23, -11, '桜守の丘'],
+  [4, -46, '天環の聖堂'],
+]
+export const motes = [
+  [3, 21],
+  [8, 16],
+  [13, 12],
+  [7, 2],
+  [1, -4],
+  [-8, -9],
+  [-16, -14],
+  [-17, -22],
+  [-10, -29],
+  [-4, -36],
+  [1, -41],
+  [20, 44],
+  [28, 48],
+  [-17, 32],
+  [-43, 22],
+  [39, -25],
+  [36, -20],
+  [13, -42],
+]
+const glsl = `
+float hash(vec2 p){return fract(sin(dot(mod(p,257.),vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+`
+export function landscape(scene) {
+  const skyMap = new T.TextureLoader().load(skyURL)
+  skyMap.colorSpace = T.SRGBColorSpace
+  skyMap.wrapS = T.MirroredRepeatWrapping
+  const sky = mesh(
+    scene,
+    new T.SphereGeometry(420, 48, 32),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      uniforms: { map: { value: skyMap }, time: clock, dusk, amber },
+      vertexShader: `varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `uniform sampler2D map;uniform float time,dusk,amber;varying vec3 dir;
+ ${nightSky}
+ ${afterglow}
+ void main(){
+ vec3 d=normalize(dir);float a=atan(d.x,-d.z)/6.2831853;
+ vec3 c=textureLod(map,vec2(.5+a*4.+sin(time*.029)*.032,clamp(.115+asin(d.y)*1.52,0.,1.)),0.).rgb;
+ c=mix(c,vec3(.028,.205,.72),smoothstep(.436,.563,d.y));
+ c=mix(vec3(.71,.94,1.),c,smoothstep(-.08,.1,d.y));
+ c+=vec3(1.,.88,.61)*pow(max(0.,dot(d,normalize(vec3(-.65,.46,-.72)))),14.)*.45;
+ if(amber>.001)c=mix(c,warmSky(c,d),smoothstep(0.,1.,amber));
+ if(dusk>.001)c=mix(c,night(c,d,a),smoothstep(0.,1.,dusk));
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+    })
+  )
+  sky.castShadow = false
+  sky.renderOrder = -10
+  const g = new T.PlaneGeometry(148, 148, 400, 400)
+  g.rotateX(-pi / 2)
+  g.translate(0, 0, -4)
+  const a = g.attributes.position,
+    colors = [],
+    depths = new Uint8Array(401 * 401)
+  const greens = ['#66b856', '#a1cf51', '#c5da56', '#479e65'].map(C),
+    sand = C('#ebd093'),
+    dirt = C('#deaf66'),
+    cliff = C('#777e93')
+  for (let i = 0; i < a.count; i++) {
+    const x = a.getX(i),
+      z = a.getZ(i),
+      y = height(x, z),
+      s = Math.hypot(height(x + 0.3, z) - y, height(x, z + 0.3) - y) / 0.3
+    a.setY(i, y)
+    const d = trail(x, z),
+      f = sin(x * 0.32 + z * 0.21) + sin(z * 0.6 - x * 0.14) + sin(x * 0.72 + z * 0.14)
+    const c = greens[0]
+      .clone()
+      .lerp(greens[1], clamp(0.55 + f * 0.32))
+      .lerp(greens[2], clamp((f - 1) * 0.39))
+      .lerp(greens[3], clamp(-0.3 - f * 0.42))
+    c.lerp(dirt, clamp(2.45 - d * 1.5 + 0.25 * sin(z * 2 + x)))
+      .lerp(sand, clamp(2 - y))
+      .lerp(cliff, clamp((s - 0.78) * 2.9))
+    const light = 0.92 + 0.11 * sin(x * 0.17 + z * 0.15) + 0.09 * sin(x * 0.39 - z * 0.25)
+    c.multiplyScalar((0.97 + rand() * 0.06) * light)
+    c.lerp(C('#385d77'), clamp((s - 0.42) * 0.28) * clamp((8 - y) * 0.14))
+    colors.push(c.r, c.g, c.b)
+    depths[i] = Math.round(clamp((1 - y) / 8) * 255)
+  }
+  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  g.computeVertexNormals()
+  const ground = mesh(scene, g, new T.MeshStandardMaterial({ vertexColors: true }))
+  ground.material.onBeforeCompile = (s) => {
+    s.vertexShader =
+      'varying vec3 vLand;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLand=position;')
+    s.fragmentShader =
+      'varying vec3 vLand;\n' +
+      glsl +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+ vec2 uvL=vLand.xz;
+ diffuseColor.rgb*=.8+.21*noise(uvL*2.)+.11*noise(uvL*12.)+.08*step(.58,noise(uvL*5.));
+ `
+      )
+  }
+  const seabed = new T.DataTexture(depths, 401, 401, T.RedFormat)
+  seabed.minFilter = seabed.magFilter = T.LinearFilter
+  seabed.needsUpdate = true
+  const ocean = mesh(
+    scene,
+    new T.PlaneGeometry(600, 600),
+    new T.ShaderMaterial({
+      uniforms: {
+        time: clock,
+        dusk,
+        amber,
+        clouds: { value: skyMap },
+        seabed: { value: seabed },
+      },
+      vertexShader: `varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+      fragmentShader: glsl + lagoon,
+    })
+  )
+  ocean.rotation.x = -pi / 2
+  ocean.castShadow = false
+  horizon(scene, glsl)
+  return { sky, ground, reflect: mirrorWater(ocean, sky) }
+}

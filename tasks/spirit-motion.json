@@ -1,0 +1,5 @@
+{
+  "provider":"claude",
+  "files":[],
+  "task":"Implement a compact pure JS module for the spring motion of Suzu, the airborne fox guide. Return only JS in one code block, under 65 lines, no imports. Export function createDrift() returning tick(dt, target, yaw, moving), where dt is seconds, target is plain {x,y,z} or null, yaw a target angle about Y in radians, moving boolean. Return a persistent object {x,y,z,yaw,bank,scale}. Critically damp translation with an analytic solution, bob slightly in y, bank gently as yaw changes (handle +/- PI), grow softly when summoned and shrink on null. Snap cleanly on teleport (>6 units) and clear velocity. On dt=0 freeze existing pose. Preserve frame rate independence. Only plain Math, no global side effects."
+}
