@@ -30,6 +30,7 @@ try {
   const r = await page.evaluate(async () => {
     const { test } = window
     const { render, game } = test
+    game.state.wings = true // showcase the equipment in the isolated film context
     const { scoreTrack, chime } = await import('/src/sound.js')
     const W = 1600,
       H = 900
@@ -74,12 +75,10 @@ try {
       {
         t: 15,
         fn: () => {
-          game.action('photo')
-          document.querySelector('[data-mode=wave]').click()
+          game.action('power')
           chime([84, 88, 91], 1.5, 0.12)
         },
       },
-      { t: 17.3, fn: () => document.querySelector('[data-mode=smile]').click() },
     ].sort((a, b) => a.t - b.t)
 
     const ease = (p) => p * p * (3 - 2 * p)

@@ -111,6 +111,8 @@ export function mirrorWater(ocean, sky) {
 export const lagoon = `
 varying vec3 wp;
 uniform float time,dusk,amber,reflection;
+uniform vec4 seabedBox;
+uniform vec2 depthScale;
 uniform sampler2D seabed,clouds,shoreView;
 uniform mat4 seaProjection;
 uniform vec4 wake;uniform vec2 heading;
@@ -118,21 +120,31 @@ void main(){
  vec2 p=wp.xz;
  vec3 view=normalize(cameraPosition-wp);
  float distanceFromEye=length(cameraPosition-wp);
- vec2 uv=(p-vec2(42.,5.))/vec2(240.,180.)*vec2(600./601.,450./451.)+.5;
+ vec2 uv=(p-seabedBox.xy)/seabedBox.zw*depthScale+.5;
  float depth=8.*texture2D(seabed,uv).r-1.;
  float n=noise(p*.127+time*.05);
  float swell=sin(p.y*.96+time*1.26+n*6.)+sin(p.x*1.42-time+n*2.);
  vec2 drift=p+vec2(n*.47,swell*.16);
  float rip=noise(drift*vec2(1.02,3.33)+vec2(time*.16,time*.75));
  float ripple=noise(drift*vec2(2.2,7.2)+vec2(time*.35,time*1.1));
+ #ifdef LIGHT_WATER
+ float tremor=1.-rip;
+ float fresnel=1.-clamp(view.y,0.,1.);
+ fresnel*=fresnel*fresnel;
+ #else
  float tremor=noise(p*vec2(3.1,10.48)+vec2(0.,-time*.65));
  float fresnel=pow(1.-clamp(view.y,0.,1.),3.);
+ #endif
  float shallow=1.-smoothstep(.08,3.38,depth+.085*swell+.048*rip);
  vec3 c=mix(vec3(.006,.185,.431),vec3(.011,.69,.66),clamp(shallow*.82+n*.345+.055*swell,0.,1.));
  c=mix(c,vec3(.47,.878,.701),.73*(1.-smoothstep(.05,.88,depth)));
+ #ifdef LIGHT_WATER
+ vec3 sky=vec3(.58,.84,1.);
+ #else
  float az=atan(-view.x,view.z)/6.2831853;
  vec2 reflUV=vec2(.5+az*4.+sin(time*.029)*.032,clamp(.115+asin(clamp(view.y,0.,1.))*1.52+.21*(rip-.5)+ripple*.074,0.,1.));
  vec3 sky=textureLod(clouds,reflUV,3.).rgb;
+ #endif
  c=mix(c,mix(vec3(.11,.52,.83),sky,.5),.075+.53*fresnel);
  float caustics=abs(sin(drift.x*2.2+time*.57+rip*.54)+cos(drift.y*2.55+time*.63+n*5.));
  c+=vec3(.137,.24,.18)*shallow*smoothstep(.85,1.,1.-caustics);

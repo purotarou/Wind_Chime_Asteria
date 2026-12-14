@@ -1,6 +1,7 @@
+import { tablet } from './device.js'
 import { docks, garden } from './harbor.js'
 import { quality } from './quality.js'
-import { cartography, topography, mapPoint } from './atlas.js'
+import { cartography, topography, mapPoint, chartBounds } from './atlas.js'
 import picture from '../assets/journal.jpg'
 import { bells } from './land.js'
 import { audible, levels, volume } from './sound.js'
@@ -13,7 +14,6 @@ const shapes = {
   wind: '<path d="M2 9h10a3 3 0 1 0-3-3M1 12h18a3 3 0 1 0-3-3M4 15h10a3 3 0 1 1-3 3"/>',
   star: '<path fill="currentColor" stroke="none" d="M12 0Q13 10 21 12Q13 14 12 24Q11 14 3 12Q11 10 12 0M20 0L21 3L24 4L21 5L20 8L19 5L16 4L19 3Z"/>',
   book: '<path d="M12 6Q7 2 2 4v15q5-2 10 2 5-4 10-2V4q-5-2-10 2v15M6 8l2 .5M16 8.5l2-.5M6 12l2 .5M16 12.5l2-.5"/>',
-  camera: '<path d="M2 7h5l2-3h6l2 3h5v13H2ZM20 10h-.5"/><circle cx="12" cy="13" r="4"/>',
   sound: '<path d="M3 9h4l5-5v16l-5-5H3ZM15 8q4 4 0 8M18 5q7 7 0 14"/>',
   mute: '<path d="M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6l-6 6"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M17 6l-3 8-7 4 3-8Z"/>',
@@ -48,13 +48,13 @@ const controls = [
   ['Shift', 'ダッシュ'],
   ['Space', 'ジャンプ・空中で滑空切替'],
   ['E', '風の導き・鐘・乗り降り'],
+  ['J / Q / X', '連撃・星響き・氷花'],
   ['泳いで E', '星波のエイで波に乗る'],
   ['M', '島の地図・転移'],
-  ['P', '撮影モード'],
   ['F', '生き物の歌を聴く'],
   ['T', '時刻を切り替える'],
   ['H / Esc', '旅の手帳・閉じる'],
-  ['R', '高台に戻る'],
+  ['R', '風待ちの原に戻る'],
 ]
 export function ui(action, hasRyuka) {
   const atlas = topography()
@@ -65,7 +65,7 @@ export function ui(action, hasRyuka) {
  <main id="hud">
  <button id="map" aria-label="島の地図" title="島の地図 [M]"><canvas width="320" height="320" id="mini"></canvas><b>N</b><kbd>M</kbd></button>
  <button id="quest"><span>${icon('pin')}</span><div><strong id="goal"></strong><small id="detail"></small></div></button>
- <nav><div id="counter">${icon('star')}<b id="score">0</b><i> / 18</i></div>${button('sound', 'sound', '音の切替')}${button('photo', 'camera', '撮影モード', 'P')}${button('help', 'book', '旅の手帳', 'H')}</nav>
+ <nav><div id="counter">${icon('star')}<b id="score">0</b><i> / 18</i></div>${button('sound', 'sound', '音の切替')}${button('help', 'book', '旅の手帳', 'H')}</nav>
  <div id="place"><small>Ａ Ｓ Ｔ Ｅ Ｒ Ｉ Ａ</small><strong></strong><div>━━━━　✦　━━━━</div></div>
  <div id="toast"></div>
  <div id="stick"><div></div></div>
@@ -74,26 +74,13 @@ export function ui(action, hasRyuka) {
  <button id="context"></button>
  <div id="tutorial"> <kbd>WASD</kbd> 移動　 <kbd>クリック</kbd> 視点操作　<kbd>Esc</kbd> 解除　 <kbd>Space</kbd> ジャンプ　 <kbd>E</kbd> 話す・導き </div>
  </main>
- <div id="capture">${button('save', 'camera', '写真を保存')}${button('exit', 'cross', '撮影を終了')}</div>
  <aside id="modal" hidden><section><header><h1></h1>${button('close', 'cross', '閉じる')}</header><div id="content"></div></section></aside>
  `
   )
   const mini = $('mini').getContext('2d')
   const hud = $('hud'),
     modal = $('modal')
-  for (const id of [
-    'map',
-    'quest',
-    'sound',
-    'photo',
-    'help',
-    'jump',
-    'power',
-    'context',
-    'save',
-    'exit',
-    'close',
-  ])
+  for (const id of ['map', 'quest', 'sound', 'help', 'jump', 'power', 'context', 'close'])
     $(id).onclick = () => action(id)
   modal.onclick = (e) => {
     if (e.target === modal) action('close')
@@ -147,14 +134,14 @@ export function ui(action, hasRyuka) {
       $('chart').onclick = (e) => {
         const rect = $('chart').getBoundingClientRect()
         const spot = mapPoint(
-          ((e.clientX - rect.left) * 260) / rect.width - 104,
-          ((e.clientY - rect.top) * 260) / rect.height - 155,
+          ((e.clientX - rect.left) * chartBounds.span) / rect.width + chartBounds.x,
+          ((e.clientY - rect.top) * chartBounds.span) / rect.height + chartBounds.z,
           state
         )
         if (spot) action('pin', spot)
         else hint.textContent = '島の近くを選んでください'
       }
-      ;['風待ちの高台', ...bells.map((b) => b[2])].forEach((name, i) => {
+      ;['風待ちの原', ...bells.map((b) => b[2])].forEach((name, i) => {
         const el = document.createElement('button')
         el.disabled = i > 0 && !state.lit.includes(i - 1)
         el.innerHTML = icon(el.disabled ? 'pin' : i === 0 ? 'home' : 'bell') + name
@@ -164,6 +151,7 @@ export function ui(action, hasRyuka) {
       for (const [i, name] of [
         [4, '春風の原'],
         [5, '潮冠城前'],
+        [6, state.wings ? '桜の船着場' : '翼を探す・桜の船着場'],
       ]) {
         const b = document.createElement('button')
         b.innerHTML = icon('compass') + name
@@ -183,7 +171,7 @@ export function ui(action, hasRyuka) {
       sky.disabled = !state.garden
       sky.onclick = () => action('warp', 3)
       $('warps').append(sky)
-      if (state.lit.length === 3) {
+      if (state.lit.length === 3 && state.wings) {
         const fly = document.createElement('button')
         fly.id = 'course'
         fly.textContent = '✦　星渡りの航路に挑戦' + (state.best ? '　最高 ' + state.best + ' pt' : '')
@@ -205,13 +193,13 @@ export function ui(action, hasRyuka) {
  ${stories.map(([title, story], i) => '<div class="memory ' + (state.lit.includes(i) ? 'read' : '') + '">' + icon('bell') + '<div><b>' + title + '</b><p>' + (state.lit.includes(i) ? story : ['高台を下り、朱色の風車のふもとへ。', '浅瀬の向こう、桜に囲まれた石の門へ。', '北の大きな天球儀を目印に、聖堂の庭へ。'][i]) + '</p></div></div>').join('')}
  <div class="memory ${state.garden ? 'read' : ''}">${icon('wind')}<div><b>雲の音庭</b><p>${state.harmony ? '風の合奏を奏でると、海の向こうから琥珀色の夕映えが戻ってきた。時刻を変えて、もう一度見に行こう。' : state.garden ? '風に触れると、八本の弦が鳴った。島の歌を三つ覚えたら、もう一度弾いてみよう。' : '桜守の丘の石門をくぐり、北の桟橋から飛行船に乗ろう。'}</p></div></div>
  <p class="record">✦　星　${state.got.length} / 18　 ♫　${state.songs.length} / 3　 ${state.lit.length === 3 ? '滑空競技　' + state.best + ' pt' : '風の鐘　' + state.lit.length + ' / 3'}</p></div>
- <div class="chapter" hidden><p>春風の原でルミと話し、潮冠城へ。画面をクリックして視点操作、Escで解除。左クリックか J で風の連撃、Q で周囲に旋風を放ちます。敵が赤い予兆を見せたら範囲の外へ走りましょう。M の地図から春風の原に戻れます。</p><p>鐘のそばで E を押すと、上昇気流が生まれます。気流の中で跳び、上空でもう一度ジャンプすると滑空できます。道に迷ったら E で風の精スズを呼びましょう。三つの鐘を鳴らすと、地図から滑空競技に挑戦できます。</p>
+ <div class="chapter" hidden><p>春風の原でルミと話し、潮冠城へ。画面をクリックして視点操作、Escで解除。左クリックか J で風の連撃、Q で周囲に旋風を放ちます。X の氷花は離れた敵の足元に氷の結晶を咲かせ、小さな敵の攻撃を止めます。青く光る間に風の技を当てると砕氷が発動します。敵が赤い予兆を見せたら範囲の外へ走りましょう。M の地図から春風の原に戻れます。</p><p>桜の船着場から飛行船で雲の音庭へ渡り、宝箱から天青の翼を手に入れましょう。鐘のそばで E を押すと、上昇気流が生まれます。気流の中で跳び、上空でもう一度ジャンプすると滑空できます。道に迷ったら E で風の精スズを呼びましょう。翼を手に入れて三つの鐘を鳴らすと、地図から滑空競技に挑戦できます。</p>
  <div class="keys">${controls.map(([key, d]) => '<div><kbd>' + key + '</kbd>' + d + '</div>').join('')}</div>
  <p>深い水で E を押すと「星波のエイ」を呼べます。エイの背からジャンプすると、海上からでも滑空できます。タッチ操作は左側で移動、右側で視点変更。進行はこのブラウザに自動保存されます。</p></div>
  <div class="chapter prefs" hidden>
  <h2>グラフィック</h2>
  <div id="qualities">${['軽量', '標準', '高精細'].map((q, i) => '<button aria-pressed="' + (quality.level === i) + '">' + q + '</button>').join('')}</div>
- <p>軽量では草花、影、水面の描画を軽くします。標準では動作に応じて解像度を調整します。高精細は細部を撮影したいときにおすすめです。</p>
+ <p>軽量では草花、影、水面の描画を軽くします。標準では動作に応じて解像度を調整します。高精細では遠くの草花や建物の陰影も緻密に描きます。</p>
  <h2>リュカの姿</h2>
  <div id="models"><button aria-pressed="${hasRyuka && !state.classic}" ${hasRyuka ? '' : 'disabled'}>風の旅人</button><button aria-pressed="${!hasRyuka || state.classic}">クラシック</button></div>
  ${hasRyuka ? '' : '<p>風の旅人を読み込めなかったため、クラシックで表示しています。</p>'}
@@ -309,8 +297,12 @@ export function ui(action, hasRyuka) {
       $('back').onclick = () => action('close')
     }
   }
+  let nextMap = 0
   function update(pos, yaw, state, near, energy, air, glide, dist, cue, riding) {
-    mapDraw(mini, pos, yaw, state, false)
+    if (!tablet || performance.now() >= nextMap) {
+      mapDraw(mini, pos, yaw, state, false)
+      nextMap = performance.now() + 70
+    }
     const goal = state.pin ? null : state.destination
     const metres = Math.round(goal ? Math.hypot(goal[0] - pos.x, goal[1] - pos.z) : dist)
     const key = [
@@ -344,7 +336,7 @@ export function ui(action, hasRyuka) {
               : '星のかけら　' + state.got.length + ' / 18'
             : state.lit.length + ' / 3　・　最寄りの鐘まで ' + Math.round(dist) + ' m'
     }
-    const j = air && !glide ? 'glide' : 'jump'
+    const j = air && !glide && state.wings ? 'glide' : 'jump'
     if (j !== prevJump) {
       $('jump').innerHTML = icon(j) + '<kbd>Space</kbd>'
       prevJump = j
@@ -376,10 +368,6 @@ export function ui(action, hasRyuka) {
     area,
     open,
     update,
-    photo: (on) => {
-      hud.hidden = on
-      $('capture').style.display = on ? 'flex' : 'none'
-    },
     hideHint: () => ($('tutorial').style.opacity = 0),
   }
 }

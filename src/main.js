@@ -1,3 +1,4 @@
+import { tablet } from './device.js'
 import { cloudShade, follow, daylightTime, weatherWeight } from './daylight.js'
 import { breeze } from './breeze.js'
 import { rendererSettings, quality } from './quality.js'
@@ -17,17 +18,17 @@ const veil = document.getElementById('veil')
 const boot = window.asteriaBoot
 await boot.step(75, '描画環境を確認しています')
 const surface = document.createElement('canvas')
-if (!surface.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })) {
+if (!surface.getContext('webgl2', { antialias: !tablet, powerPreference: 'high-performance' })) {
   boot.fail('WebGL 2 を利用できません。ブラウザのハードウェアアクセラレーションを確認してください。')
   throw new Error('WebGL 2 unavailable')
 }
 const render = new T.WebGLRenderer({
   canvas: surface,
-  antialias: true,
+  antialias: !tablet,
   powerPreference: 'high-performance',
 })
 render.shadowMap.enabled = true
-render.shadowMap.type = T.PCFSoftShadowMap
+render.shadowMap.type = tablet ? T.PCFShadowMap : T.PCFSoftShadowMap
 document.body.prepend(render.domElement)
 const scene = new T.Scene(),
   cam = new T.PerspectiveCamera(53, 1, 0.045, 520)
@@ -70,14 +71,22 @@ const spirit = whale(scene),
   wind = breeze(scene)
 await boot.step(97, '光と風を整えています')
 let last = performance.now()
+let lastFrame = -Infinity
 function frame(now) {
+  // Throttle the 3D scene behind the map and journal. DOM controls remain live.
+  if (document.hidden || (tablet && game.stats.modal && now - lastFrame < 90)) {
+    last = now
+    requestAnimationFrame(frame)
+    return
+  }
+  lastFrame = now
   const dt = Math.max(0, Math.min(0.075, (now - last) * 0.001))
   last = now
   const t = game.update(dt)
   clock.value = t
   weather(t, dt, game.night, game.state.lit.length === 3, pos, game.sunset)
-  garden(t)
-  palaceTick(t)
+  garden(t, cam)
+  palaceTick(t, cam.position)
   spirit(game.film.time, dt, game.state.lit.length === 3)
   light.position.copy(pos).add(V(-27, 32 - amber.value * 22, -22 - amber.value * 8))
   light.target.position.copy(pos)
@@ -90,13 +99,13 @@ function frame(now) {
   if (!player.root.visible || game.film.active || game.ferry.active) follow.value.y = -1000
   daylightTime.value = t
   weatherWeight.value = 1 - dusk.value - 0.46 * amber.value
-  budget(dt, game.stats.speed > 1)
+  budget(dt, game.stats.speed > 1, game.stats.air)
   reflect(
     render,
     scene,
     cam,
     pos,
-    quality.level,
+    tablet && quality.level < 2 ? 0 : quality.level,
     quality.scale,
     player.root.visible && !game.stats.air,
     game.stats.riding && player.root.visible,

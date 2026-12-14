@@ -36,7 +36,7 @@ void main(){
   vec4 mv=modelViewMatrix*vec4(p,1.);
   vF=smoothstep(0.,.06,uT)*pow(1.-uT,1.5)*(.65+.35*sin(t*16.+aS.x*60.));
   vC=mix(uA,uB,fract(aS.x*7.));
-  gl_PointSize=aS.y*uP/-mv.z*(.6+.4*(1.-uT));
+  gl_PointSize=clamp(aS.y*uP/max(.2,-mv.z)*(.6+.4*(1.-uT)),1.,112.);
   gl_Position=projectionMatrix*mv;
 }`
 const PF = `varying vec3 vC;varying float vF;
@@ -111,19 +111,28 @@ function crescent(span, R, W, N) {
 export function magic(scene) {
   const fx = [],
     rnd = Math.random
-  const spawn = (d, pos, y, fn) => {
-    const u = { value: 0 },
-      o = fn(u)
-    o.position.copy(pos).y += y
-    scene.add(o)
-    fx.push({ o, u, d, t: 0 })
+  // Reuse the same GPU buffers and material programs on consecutive casts.
+  // One slot per simultaneous effect, keyed by the geometry and lifetime.
+  function spawn(key, d, pos, y, fn) {
+    let item = fx.find((e) => e.key === key && !e.o.visible)
+    if (!item) {
+      const u = { value: 0 },
+        o = fn(u)
+      item = { key, u, o, d, t: 0 }
+      scene.add(o)
+      fx.push(item)
+    }
+    item.o.position.copy(pos).y += y
+    item.o.visible = true
+    item.u.value = item.t = 0
+    return item.o
   }
   return {
     cut(pos, yaw, index) {
       const k = ((index % 3) + 3) % 3,
         roll = [-0.4, 0.45, 0.95][k],
         dir = k === 1 ? -1 : 1
-      spawn(0.4, pos, [1, 1.1, 0.9][k], (U) => {
+      const slash = spawn(k, 0.4, pos, [1, 1.1, 0.9][k], (U) => {
         const g = new T.Group(),
           c = new T.Group(),
           mesh = new T.Mesh(crescent(1.1, 3.6, 1.3, 40), mk(QV, CF, U, { uDir: dir }))
@@ -139,14 +148,48 @@ export function magic(scene) {
         })
         c.rotation.z = roll
         c.add(mesh, sh)
-        g.rotation.y = yaw
+        if (k === 2) {
+          const cross = new T.Mesh(crescent(1.24, 3.3, 0.86, 42), mk(QV, CF, U, { uDir: -dir }))
+          cross.rotation.z = -roll
+          g.add(cross)
+        }
         g.add(c)
+        return g
+      })
+      slash.rotation.y = yaw
+    },
+    shatter(pos) {
+      spawn('shatter', 0.72, pos, 1.23, (U) => {
+        const g = new T.Group()
+        g.add(
+          pts(32, U, { uA: C(0xffcb4c), uB: C(0x9cfaff), uD: 0.72, uG: 4.2 }, () => {
+            const a = rnd() * 6.28,
+              b = rnd() * 2.75
+            return [
+              [0, 0, 0],
+              [Math.sin(a) * 6 * Math.sin(b), Math.cos(b) * 6 + 2, Math.cos(a) * 6 * Math.sin(b)],
+              0.15 + rnd() * 0.26,
+            ]
+          })
+        )
+        for (const sign of [-1, 1]) {
+          const arc = quad(U, 4.4, { uN: 1, uA: C(0xffe8a7), uB: C(0xb4f7ff) })
+          arc.rotation.z = sign * 0.66
+          g.add(arc)
+        }
         return g
       })
     },
     nova(pos) {
-      spawn(1.6, pos, 0.05, (U) => {
+      spawn('nova', 1.6, pos, 0.05, (U) => {
         const g = new T.Group()
+        const orbit = new T.Mesh(crescent(Math.PI, 4.85, 1.3, 72), mk(QV, CF, U, { uDir: 1 }))
+        orbit.position.y = 1.31
+        orbit.rotation.z = 0.21
+        const orbit2 = new T.Mesh(orbit.geometry, mk(QV, CF, U, { uDir: -1 }))
+        orbit2.position.y = 1.33
+        orbit2.rotation.z = -0.21
+        g.add(orbit, orbit2)
         g.add(quad(U, 14, { uN: 3, uA: C(0x8fe8ff), uB: C(0xc79bff) }))
         g.add(
           pts(46, U, { uA: C(0xc8f8ff), uB: C(0xffd8f4), uG: -0.4, uF: 1, uD: 1.6 }, () => {
@@ -163,7 +206,7 @@ export function magic(scene) {
       })
     },
     strike(pos, r) {
-      spawn(0.55, pos, 0.05, (U) => {
+      spawn('strike' + r, 0.55, pos, 0.05, (U) => {
         const g = new T.Group()
         g.add(quad(U, r * 2, { uN: 2, uA: C(0xff2638), uB: C(0x8a0a2a) }))
         g.add(
@@ -191,16 +234,10 @@ export function magic(scene) {
     tick(dt) {
       for (let i = fx.length; i--; ) {
         const e = fx[i]
+        if (!e.o.visible) continue
         e.t += dt
         e.u.value = Math.min(e.t / e.d, 1)
-        if (e.t >= e.d) {
-          scene.remove(e.o)
-          e.o.traverse((c) => {
-            if (c.geometry) c.geometry.dispose()
-            if (c.material) c.material.dispose()
-          })
-          fx.splice(i, 1)
-        }
+        if (e.t >= e.d) e.o.visible = false
       }
     },
   }

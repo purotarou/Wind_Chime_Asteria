@@ -1,4 +1,6 @@
-import { finishVillage } from './glaze.js'
+import { terrain } from './land.js'
+import { tablet } from './device.js'
+import { districts } from './glaze.js'
 import { keepers } from './keepers.js'
 import {
   T,
@@ -34,13 +36,15 @@ export function details(scene, ground) {
   // Bake broad contact shadows into the land, independent of the moving sun cascade.
   const colors = ground.geometry.attributes.color
   const shadow = (x, z, r, power) => {
-    const a = (x + 74) / 0.37,
-      b = (z + 78) / 0.37,
-      rad = r / 0.37
-    for (let i = Math.max(0, Math.floor(a - rad)); i <= Math.min(400, a + rad); i++) {
-      for (let j = Math.max(0, Math.floor(b - rad)); j <= Math.min(400, b + rad); j++) {
-        const k = j * 401 + i,
-          q = clamp(1 - ((i - a) ** 2 + (j - b) ** 2) / (rad * rad)) ** 2 * power
+    const { width, height, widthSegments: nx, heightSegments: nz } = ground.geometry.parameters
+    const dx = width / nx,
+      dz = height / nz
+    const a = (x + width / 2 - terrain.x) / dx,
+      b = (z + height / 2 - terrain.z) / dz
+    for (let i = Math.max(0, Math.floor(a - r / dx)); i <= Math.min(nx, a + r / dx); i++) {
+      for (let j = Math.max(0, Math.floor(b - r / dz)); j <= Math.min(nz, b + r / dz); j++) {
+        const k = j * (nx + 1) + i,
+          q = clamp(1 - (((i - a) * dx) ** 2 + ((j - b) * dz) ** 2) / (r * r)) ** 2 * power
         colors.setXYZ(
           k,
           colors.getX(k) * (1 - q),
@@ -148,18 +152,31 @@ export function details(scene, ground) {
     )
       leaves.splice(i, 1)
   }
-  const fern = new T.InstancedMesh(herb, mat, leaves.length),
-    ob = new T.Object3D()
-  leaves.forEach(([x, y, z, k, r, color], i) => {
-    ob.position.set(x, y, z)
-    ob.scale.setScalar(k)
-    ob.rotation.y = r
-    ob.updateMatrix()
-    fern.setMatrixAt(i, ob.matrix)
-    fern.setColorAt(i, C(color))
-  })
-  fern.receiveShadow = true
-  scene.add(fern)
+  const zones = new Map(),
+    patches = []
+  for (const row of leaves) {
+    const key = tablet ? Math.floor(row[0] / 24) + ',' + Math.floor(row[2] / 24) : 'all'
+    if (!zones.has(key)) zones.set(key, [])
+    zones.get(key).push(row)
+  }
+  for (const rows of zones.values()) {
+    const fern = new T.InstancedMesh(herb, mat, rows.length),
+      ob = new T.Object3D()
+    rows.forEach(([x, y, z, k, r, color], i) => {
+      ob.position.set(x, y, z)
+      ob.scale.setScalar(k)
+      ob.rotation.y = r
+      ob.updateMatrix()
+      fern.setMatrixAt(i, ob.matrix)
+      fern.setColorAt(i, C(color))
+    })
+    fern.receiveShadow = true
+    scene.add(fern)
+    if (tablet) {
+      fern.computeBoundingSphere()
+      patches.push(fern)
+    }
+  }
   // Pale strata and broken stone outcrops on steep banks.
   for (let i = 0; i < 1600; i++) {
     const x = R(-52, 54),
@@ -278,7 +295,7 @@ export function details(scene, ground) {
     shadow(x, z, 0.82, 0.51)
   }
   colors.needsUpdate = true
-  finishVillage(world)
+  districts(world, 32)
   const drops = new Float32Array(128 * 3)
   const geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.BufferAttribute(drops, 3))
@@ -295,7 +312,8 @@ export function details(scene, ground) {
   )
   water.frustumCulled = false
   scene.add(water)
-  return (t) => {
+  return (t, cam) => {
+    for (const mesh of patches) mesh.visible = mesh.boundingSphere.center.distanceTo(cam.position) < 42
     fountains.forEach((p, j) => {
       for (let i = 0; i < 64; i++) {
         const k = (i + j * 64) * 3,

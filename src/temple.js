@@ -1,8 +1,9 @@
+import { lodge } from './lodge.js'
 import { lostGarden } from './outliers.js'
 import { chimeStone } from './chimes.js'
 import { sanctuary } from './sanctuary.js'
-import { finishVillage } from './glaze.js'
-import { balcony, sail, cottage, observatory, village } from './craft.js'
+import { finishVillage, districts } from './glaze.js'
+import { balcony, sail, observatory, village } from './craft.js'
 import { T, pi, tau, sin, cos, R, mesh, group, rock, pole, ball, box, tube, ring, glow } from './art.js'
 import { height, bells, motes, clock } from './land.js'
 import { block, footprint } from './space.js'
@@ -136,7 +137,7 @@ export function temple(scene) {
     }
   }
   for (const p of outer) {
-    if(!p.children.length)continue
+    if (!p.children.length) continue
     const distant = finishVillage(p)
     distant.castShadow = distant.receiveShadow = false
   }
@@ -160,38 +161,37 @@ export function temple(scene) {
     finishVillage(blades)
     moving.push((t) => (blades.rotation.z = t * 0.52))
   }
-  mill(14, 2, 1.48)
-  mill(-32, -8, 0.96)
-  mill(23, 46, 1.05)
-  for (const [x, z] of [
-    [18, 8],
-    [21, 3],
-    [19, -2],
-    [-29, -4],
-    [-31, -3],
-    [27, 43],
-    [13, 44],
-  ]) {
+  mill(14, 2, 1.82)
+  mill(-32, -8, 1.35)
+  mill(23, 46, 1.56)
+  mill(-90, -17, 1.83)
+  mill(-78, 39, 1.72)
+  const houses = [
+    [20, 8],
+    [25, 1],
+    [19, -5],
+    [-31, 1],
+    [-39, -4],
+    [31, 41],
+    [16, 47],
+    [-82, -22],
+    [-94, -26],
+    [-76, -14],
+    [-89, 23],
+    [-68, 47],
+    [-52, 18],
+  ]
+  houses.forEach(([x, z], i) => {
     const y = height(x, z),
       g = group(city, x, y, z)
-    g.rotation.y = R(-0.5, 0.5)
-    footprint(x, z, 1.98, 1.62, g.rotation.y, 3.7)
-    for (const side of [-1, 1]) {
-      const a = g.rotation.y,
-        b = side * 1.26
-      windows.push([x + b * cos(a) + 1.79 * sin(a), y + 1.27, z + 1.79 * cos(a) - b * sin(a)])
-    }
-    box(g, '#fff0cb', 0, 0.75, 0, 3.9, 3.3, 3.14)
+    const a = (g.rotation.y = R(-0.42, 0.42))
+    footprint(x, z, 3.14, 2.5, a, 6.8)
     for (const s of [-1, 1]) {
-      box(g, tile, 0, 2.95, s * 0.96, 4.5, 0.21, 2.47).rotation.x = s * 0.62
-      box(g, '#243c64', s * 1.26, 1.27, 1.59, 0.63, 0.8, 0.06)
-      box(g, trim, s * 1.26, 1.27, 1.63, 0.07, 0.81, 0.07)
-      box(g, '#674344', s * 1.84, 1.1, 1.57, 0.13, 2.7, 0.18)
+      const b = s * 1.86
+      windows.push([x + b * cos(a) + 2.56 * sin(a), y + 1.48, z + 2.56 * cos(a) - b * sin(a)])
     }
-    box(g, '#734440', 0, 1, 1.61, 0.83, 2, 0.11)
-    box(g, chalk, 0.95, 3.3, -0.51, 0.5, 1.78, 0.52)
-    cottage(g)
-  }
+    lodge(g, i)
+  })
   for (const [x, z, k] of [
     [-23, -13, 1.27],
     [-43, 21, 1],
@@ -238,7 +238,7 @@ export function temple(scene) {
   }
   observatory(city)
   village(city)
-  finishVillage(city)
+  districts(city)
   const shrines = bells.map(([x, z], i) => chimeStone(group(scene, x, height(x, z), z), i, moving))
   const notes = motes.map(([x, z], i) => {
     const y = Math.max(0.55, height(x, z)),

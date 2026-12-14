@@ -1,0 +1,1 @@
+{"provider":"gemini","task":"Write ONLY tests/device.mjs, <30 lines, JS fenced code for node:test assert/strict with imports from '../src/device.js'. Check appleTouch detection (iPad Safari reports MacIntel, iPhone UA, ordinary Mac, Windows touch) and renderRatio pixel budget for three iPad orientations and high-DPI desktop. No tools.","files":["src/device.js"]}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { mkdir, readFile } from 'node:fs/promises'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 
 async function smoke(page, url) {
   assert.ok(new URL(url).pathname.startsWith('/Wind_Chime_Asteria/'), 'wrong base path')
@@ -39,7 +39,8 @@ async function smoke(page, url) {
     throw e
   }
   await page.screenshot({
-    path: 'checks/pages-' + (url.startsWith('https') ? 'live' : 'local') + '.png',
+    path:
+      'checks/pages-' + (apple ? 'webkit-' : '') + (url.startsWith('https') ? 'live' : 'local') + '.png',
   })
   await page.locator('#goal').waitFor({ state: 'visible' })
 
@@ -95,7 +96,10 @@ if (!live) await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve)
 const url = live
   ? 'https://purotarou.github.io' + base + '?check=' + Date.now()
   : 'http://127.0.0.1:' + server.address().port + base
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const apple = process.argv.includes('--webkit')
+const browser = apple
+  ? await webkit.launch({ headless: true })
+  : await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
   if (!live) {
@@ -105,7 +109,20 @@ try {
     console.log('Network error shows recovery option')
     await page.close()
   }
-  const game = await browser.newPage({ viewport: { width: 1440, height: 810 } })
+  const game = await browser.newPage(
+    apple
+      ? {
+          viewport: { width: 1194, height: 834 },
+          hasTouch: true,
+          isMobile: true,
+          deviceScaleFactor: 2,
+          userAgent:
+            'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15',
+        }
+      : { viewport: { width: 1440, height: 810 } }
+  )
+  if (apple)
+    await game.addInitScript(() => Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 }))
   if (!live)
     game.on('domcontentloaded', () =>
       game
@@ -114,6 +131,11 @@ try {
         .catch(() => {})
     )
   await smoke(game, url)
+  if (apple && !live) {
+    const pixels = await game.locator('body > canvas').evaluate((c) => c.width * c.height)
+    assert.ok(pixels > 0 && pixels <= 620000)
+    console.log('Desktop-style iPad profile', pixels, 'pixels')
+  }
 } finally {
   await browser.close()
   if (!live) server.close()

@@ -47,6 +47,21 @@ try {
       if (sprint) await page.keyboard.up('Shift')
     }
   }
+  async function aroundFountain() {
+    async function side(key, to) {
+      await page.keyboard.down(key)
+      try {
+        await until(to, 4000, 'clear fountain')
+      } finally {
+        await page.keyboard.up(key)
+      }
+      await page.waitForTimeout(320)
+    }
+    await side('d', (s) => s.x > 95.45)
+    await run(-103.6, false)
+    await side('a', (s) => s.x < 90.56)
+    await run(-120)
+  }
   async function talk(chapter, what) {
     for (let i = 0; i < 4; i++) {
       await page.keyboard.press('e')
@@ -63,7 +78,21 @@ try {
       `${tag} foes approaching`
     )
     await shot(`${tag}-1-before`)
-    let lastQ = 0,
+    await page.keyboard.press('x')
+    await page.waitForTimeout(450)
+    assert.ok(await page.locator('#frost em').isVisible())
+    await shot(`${tag}-frost`)
+    await page.waitForTimeout(210)
+    await page.keyboard.press('q')
+    if (tag === 'battle1') {
+      await page
+        .locator('.hit')
+        .filter({ hasText: '砕氷' })
+        .first()
+        .waitFor({ state: 'attached', timeout: 2400 })
+      await shot('shatter')
+    }
+    let lastQ = Date.now(),
       shots = 0
     const t0 = Date.now()
     let evading = false
@@ -112,7 +141,7 @@ try {
   await shot('bridge')
   await run(-90)
   await shot('square')
-  await run(-120)
+  await aroundFountain()
   s = await S()
   assert.ok(s.z <= -120, `Did not pass the stone gate at -113: ${JSON.stringify(s)}`)
   await shot('boss-0-arrived')
@@ -151,7 +180,7 @@ try {
   )
   await shot('07-rematch-warp')
 
-  await run(-120)
+  await aroundFountain()
   s = await S()
   assert.ok(s.z <= -120 && s.chapter === 5, `Rematch gate not crossed: ${JSON.stringify(s)}`)
   await shot('07-rematch-gate')

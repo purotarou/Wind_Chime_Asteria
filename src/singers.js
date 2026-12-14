@@ -1,3 +1,4 @@
+import { fitTexture } from './device.js'
 import { T, group, sin, pi } from './art.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -22,7 +23,7 @@ export function singer(root, i) {
       model.traverse((m) => {
         if (!m.isMesh) return
         const map = m.material.map
-        if (map) map.anisotropy = 4
+        fitTexture(map)
         m.castShadow = true
         m.material = new T.MeshLambertMaterial({ map })
         m.material.customProgramCacheKey = () => id

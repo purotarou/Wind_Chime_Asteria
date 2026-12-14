@@ -1,3 +1,4 @@
+import { tablet } from './device.js'
 import { cloudShade } from './daylight.js'
 // Local-coordinate brushwork for the village. All finishes occupy one texture
 // array so a single merged draw can contain tiles, cut stone, wood and glass.
@@ -19,7 +20,8 @@ for (const [name, codes] of Object.entries({
   brick: 'f3ead6 e2d2ae ffefd1 a49690 fff0ca b8a797 bcb7ac f7eac6 a58378',
   shingles: '1e4db7 e35d3e 218396 456898 da6041 bb4b3a',
   cedar: '774138 92543d 915740 ae734b 734440 674344',
-  slate: 'ded5bd ece0ca e2cfb3 e8dac4 778792 938e96 69888a 8d929e 778293 818597 768b98 80858b 798896 8991a9 717e9a 737999',
+  slate:
+    'ded5bd ece0ca e2cfb3 e8dac4 778792 938e96 69888a 8d929e 778293 818597 768b98 80858b 798896 8991a9 717e9a 737999',
   brass: 'f9bf57 e2b542 ffbb51 c08546 d19c51 ffcd64 f1b75a ffdd75',
   tree: '684550',
   pane: '33e0d0 83e5fb 5e9de7 243c64',
@@ -34,10 +36,12 @@ function brushes() {
   const rnd = (max = 1) => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296) * max
   const N = 512,
     layers = Object.keys(surfaces).length
-  const data = new Uint8Array(N * N * 4 * layers)
+  const size = tablet ? 256 : N
+  const data = new Uint8Array(size * size * 4 * layers)
   const cv = document.createElement('canvas')
-  cv.width = cv.height = N
+  cv.width = cv.height = size
   const c = cv.getContext('2d', { willReadFrequently: true })
+  c.scale(size / N, size / N)
   const grad = (x, y, u, v, list) => {
     const g = c.createLinearGradient(x, y, u, v)
     list.forEach(([t, s]) => g.addColorStop(t, s))
@@ -254,14 +258,14 @@ function brushes() {
         )
       }
     }
-    data.set(c.getImageData(0, 0, N, N).data, id * N * N * 4)
+    data.set(c.getImageData(0, 0, size, size).data, id * size * size * 4)
   }
-  const t = new T.DataArrayTexture(data, N, N, layers)
+  const t = new T.DataArrayTexture(data, size, size, layers)
   t.generateMipmaps = true
   t.minFilter = T.LinearMipmapLinearFilter
   t.magFilter = T.LinearFilter
   t.wrapS = t.wrapT = T.RepeatWrapping
-  t.anisotropy = 4
+  t.anisotropy = tablet ? 1 : 4
   t.needsUpdate = true
   return t
 }
@@ -304,6 +308,21 @@ function getMaterial() {
   }
   finish = mat
   return mat
+}
+// Batch by location on touch devices so off-screen scenery really leaves the draw list.
+export function districts(parent, size = 38) {
+  if (!tablet) return [finishVillage(parent)]
+  const zones = new Map()
+  for (const obj of [...parent.children]) {
+    const key = Math.floor(obj.position.x / size) + ',' + Math.floor(obj.position.z / size)
+    if (!zones.has(key)) {
+      const target = new T.Group()
+      parent.add(target)
+      zones.set(key, target)
+    }
+    zones.get(key).add(obj)
+  }
+  return Array.from(zones.values(), finishVillage)
 }
 export function finishVillage(g) {
   const uv = []

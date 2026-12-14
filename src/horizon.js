@@ -1,3 +1,4 @@
+import { tablet } from './device.js'
 import { T, C, pi, tau, sin, cos, R, mesh, group } from './art.js'
 
 // Tree stands are a separate stream, so changing their density doesn't move
@@ -88,8 +89,8 @@ export function horizon(scene, glsl) {
   const tops = ['#70a29c', '#6c92bc', '#869cd8'].map(C)
   const mist = C('#92c8d7')
   for (let layer = 0; layer < 3; layer++) {
-    const count = 760,
-      rows = 28,
+    const count = tablet ? 320 : 760,
+      rows = tablet ? 9 : 28,
       verts = [],
       cols = [],
       indices = []
@@ -111,7 +112,7 @@ export function horizon(scene, glsl) {
         const jitter = R(-0.12, 0.12)
         if (!i) seam = jitter
         const d =
-          216 +
+          286 +
           layer * 35 +
           v * 31 +
           9 * sin(a * 5 + layer) +
@@ -136,6 +137,7 @@ export function horizon(scene, glsl) {
         }
       }
     }
+    for (let k = (rows + 1) * (count + 1); k < 761 * 29; k++) R(0, 1)
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
     geo.setAttribute('color', new T.Float32BufferAttribute(cols, 3))

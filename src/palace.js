@@ -1,3 +1,4 @@
+import { fountain } from './fountain.js'
 import {
   T,
   V,
@@ -236,50 +237,19 @@ export function palace(scene) {
     sentinel(g)
     glow(root, 0x5cffe3, s * 6.6 + 0.55, 3.63, 5.87, 1.02)
   }
-  // The court fountain. Water follows ballistic arcs, spray runs along the streams.
-  const fountain = group(court, -7.4, 0, 16)
-  block(82.6, -97, 3.33, 2, 4)
-  for (let [y, r] of [
-    [0.19, 3.45],
-    [0.51, 3.24],
-    [1.68, 1.64],
-    [2.95, 0.9],
-  ]) {
-    tube(fountain, white, 0, y, 0, r, r * 0.91, 0.39, 32)
-    tube(fountain, jade, 0, y + 0.21, 0, r * 0.94, r * 0.95, 0.08, 32)
-    ring(fountain, gold, 0, y + 0.2, 0, r, 0.052).rotation.x = pi / 2
+  const basin = group(root, 0, 0, 13.5)
+  block(90, -99.5, 4.48, 5, 4)
+  const jets = fountain(basin)
+  for (let i = 0; i < 32; i++) {
+    const tile = group(court, 0, 0.045, 13.5)
+    tile.rotation.y = (tau * i) / 32
+    rock(tile, i % 2 ? jade : gold, 0, 0, 4.85, 0.19, 0.023, i % 4 === 0 ? 0.59 : 0.29)
   }
-  tube(fountain, white, 0, 1.9, 0, 0.16, 0.51, 3.24, 12)
-  rock(fountain, gold, 0, 3.93, 0, 0.34, 0.79, 0.34)
-  const spray = new T.InstancedMesh(
-    new T.SphereGeometry(0.048, 6, 4),
-    new T.MeshBasicMaterial({ color: 0xcaffff }),
-    144
-  )
-  spray.frustumCulled = false
-  root.add(spray)
-  const obj = new T.Object3D()
-  function flow(i, u) {
-    const r = 0.29 + 2.6 * u,
-      a = (i * tau) / 12
-    return [r * cos(a), 3.19 + u * 3.45 - u * u * 5.9, r * sin(a)]
-  }
-  for (let i = 0; i < 12; i++)
-    sweep(
-      fountain,
-      '#87e9fc',
-      Array.from({ length: 13 }, (_, j) => flow(i, j / 12)),
-      0.032
-    )
+  for (const r of [4.6, 5.29]) ring(court, gold, 0, 0.056, 13.5, r, 0.035, 96).rotation.x = pi / 2
   finishVillage(court)
   finishVillage(hall)
-  return (t) => {
-    if (!root.visible) return
-    for (let i = 0; i < 144; i++) {
-      obj.position.set(...flow(i, (t * 0.91 + i / 144) % 1)).add(fountain.position)
-      obj.updateMatrix()
-      spray.setMatrixAt(i, obj.matrix)
-    }
-    spray.instanceMatrix.needsUpdate = true
+  return (t, eye) => {
+    basin.visible = Math.hypot(eye.x - 90, eye.z + 99.5) < 106
+    if (basin.visible) jets(t)
   }
 }

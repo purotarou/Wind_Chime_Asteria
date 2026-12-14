@@ -1,3 +1,4 @@
+import { tablet } from './device.js'
 import * as T from 'three'
 export { T }
 export const pi = Math.PI,
@@ -40,13 +41,48 @@ export function shape(p, key, build, c, x, y, z, w = 1, h = 1, d = 1) {
 export const box = (p, c, x, y, z, w, h, d) =>
     shape(p, 'b', () => new T.BoxGeometry(), c, x, y, z, w, h, d),
   ball = (p, c, x, y, z, w, h = w, d = w, n = 20) =>
-    shape(p, 's' + n, () => new T.SphereGeometry(1, n, (n * 0.7) | 0), c, x, y, z, w, h, d),
+    shape(
+      p,
+      's' + n,
+      () =>
+        new T.SphereGeometry(
+          1,
+          tablet ? Math.max(6, Math.round(n * 0.58)) : n,
+          Math.max(4, (n * (tablet ? 0.39 : 0.7)) | 0)
+        ),
+      c,
+      x,
+      y,
+      z,
+      w,
+      h,
+      d
+    ),
   rock = (p, c, x, y, z, w, h, d, n = 0) =>
     shape(p, 'r' + n, () => new T.DodecahedronGeometry(1, n), c, x, y, z, w, h, d),
   tube = (p, c, x, y, z, r, s, h, n = 16) =>
-    shape(p, 'c' + [r, s, n], () => new T.CylinderGeometry(r, s, 1, n), c, x, y, z, 1, h, 1),
+    shape(
+      p,
+      'c' + [r, s, n],
+      () => new T.CylinderGeometry(r, s, 1, tablet && n > 8 ? Math.max(8, Math.round(n * 0.62)) : n),
+      c,
+      x,
+      y,
+      z,
+      1,
+      h,
+      1
+    ),
   ring = (p, c, x, y, z, r, t, n = 56) =>
-    shape(p, 't' + [r, t, n], () => new T.TorusGeometry(r, t, 7, n), c, x, y, z)
+    shape(
+      p,
+      't' + [r, t, n],
+      () => new T.TorusGeometry(r, t, tablet ? 4 : 7, tablet ? Math.max(12, Math.round(n * 0.5)) : n),
+      c,
+      x,
+      y,
+      z
+    )
 export function pole(p, c, a, b, r, s = r, n = 8) {
   const u = V(...a),
     v = V(...b),
@@ -57,7 +93,12 @@ export function pole(p, c, a, b, r, s = r, n = 8) {
 export function sweep(p, c, points, r, n = 6) {
   return mesh(
     p,
-    new T.TubeGeometry(new T.CatmullRomCurve3(points.map((a) => V(...a))), points.length * 3, r, n),
+    new T.TubeGeometry(
+      new T.CatmullRomCurve3(points.map((a) => V(...a))),
+      points.length * (tablet ? 2 : 3),
+      r,
+      tablet ? Math.min(n, 4) : n
+    ),
     c
   )
 }

@@ -78,8 +78,8 @@ try {
   await press('m')
   const atlas = await page.locator('#chart').boundingBox()
   await page.mouse.click(
-    atlas.x + (atlas.width * (104 - 43)) / 260,
-    atlas.y + (atlas.height * (155 + 24.6)) / 260
+    atlas.x + (atlas.width * (130 - 43)) / 300,
+    atlas.y + (atlas.height * (165 + 24.6)) / 300
   )
   assert.equal((await data()).pin[2], '白狐のハク')
   await press('m')
@@ -132,34 +132,41 @@ try {
   assert.equal(await page.locator('[data-mix="effects"]').inputValue(), '66')
   await press('Escape')
   console.log('Independent sound levels persist across reload')
+  await press('Space')
+  await wait(230)
+  await press('Space')
+  assert.equal(await page.evaluate(() => test.game.stats.glide), false)
+  await wait(700)
+  await press('m')
+  await page.locator('#warps button').filter({ hasText: '翼を探す' }).click()
+  await wait(300)
+  await press('e')
+  await page.waitForFunction(() => test.game.ferry.active)
+  await press('Escape')
+  await page.waitForFunction(() => !test.game.ferry.active)
+  await page.waitForFunction(
+    () => document.querySelector('#context').textContent.includes('宝箱'),
+    null,
+    { timeout: 3000 }
+  )
+  await page.screenshot({ path: 'checks/treasure.png' })
+  await press('e')
+  assert.ok((await data()).wings)
+  await page.reload()
+  await ready()
+  assert.ok((await data()).wings)
   await press('m')
   await page.locator('#warps button').nth(1).click()
   await press('Space')
   await wait(300)
   await press('Space')
   await page.waitForFunction(() => test.game.stats.glide && test.pos.y > 16)
+  await page.waitForFunction(() => test.player.root.getObjectByName('天青の翼')?.visible)
+  await wait(350)
+  await page.screenshot({ path: 'checks/pinions.png' })
   await press('r')
   await press('p')
-  await page.locator('[data-mode="wave"]').click()
-  await page.waitForFunction(() => test.cam.fov < 35)
-  await page.locator('#adjust').click()
-  assert.ok(await page.locator('#defocus').isVisible())
-  const download = page.waitForEvent('download')
-  await page.locator('#save').click()
-  const image = await download
-  assert.match(image.suggestedFilename(), /Asteria-\d+\.png/)
-  const source = await image.path()
-  const file = await (await import('node:fs/promises')).readFile(source)
-  assert.ok(file.length > 90000)
-  assert.ok(file.toString('ascii', 1, 4) === 'PNG')
-  await page.locator('[data-mode="smile"]').click()
-  await wait(350)
-  await page.locator('[data-mode="scenery"]').click()
-  await page.waitForFunction(() => !test.player.root.visible)
-  await page.locator('[data-mode="natural"]').click()
-  await page.waitForFunction(() => test.player.root.visible)
-  console.log('Portrait, depth of field, landscape and PNG download passed')
-  await press('Escape')
+  assert.equal(await page.locator('#capture,#photo,#studio').count(), 0)
   await press('m')
   await page.locator('#course').click()
   await page.waitForFunction(() => test.game.race.active)
@@ -177,7 +184,7 @@ try {
     assert.equal(score, (await data()).best)
     console.log('Completed flight, saved score', score)
   } else await press('Escape')
-  console.log('Persistence, teleport, updraft, glide, photo and flight controls passed')
+  console.log('Persistence, teleport, updraft, glide and flight controls passed')
   for (let i = 0; i < 18; i++) {
     await page.evaluate((i) => {
       const p = test.world.notes[i].position

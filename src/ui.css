@@ -151,7 +151,6 @@ nav {
   gap: 17px;
 }
 nav button,
-#capture button,
 #actions button {
   display: grid;
   place-items: center;
@@ -170,7 +169,6 @@ nav button,
 }
 nav button:hover,
 #actions button:hover,
-#capture button:hover,
 #map:hover {
   transform: scale(1.08);
   background: #41677b9e;
@@ -330,14 +328,6 @@ nav button kbd,
 #toast.show,
 #place.show {
   opacity: 1;
-}
-#capture {
-  position: fixed;
-  bottom: 27px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: none;
-  gap: 20px;
 }
 #modal {
   pointer-events: auto;

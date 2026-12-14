@@ -1,3 +1,5 @@
+import drake from '../assets/drake.glb?url'
+import { fitTexture } from './device.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { T, V, group, rock, pi, sin, cos } from './art.js'
@@ -19,11 +21,12 @@ function load(url) {
 export function spirit(scene, kind, x, z) {
   const friendly = kind === 'lumi',
     boss = kind === 'regent',
-    size = friendly ? 1.29 : boss ? 3.94 : 1.56
+    size = friendly ? 1.29 : boss ? 3.94 : kind === 'drake' ? 1.78 : 1.56
   const actor = group(scene, x, ground(x, z), z),
     puppet = group(actor)
   actor.name = kind
-  const flash = { value: 0 },
+  const frostMark = { value: 0 },
+    flash = { value: 0 },
     beat = { value: 0 }
   const sigil = rock(
     puppet,
@@ -42,7 +45,7 @@ export function spirit(scene, kind, x, z) {
   shadow.rotation.x = -pi / 2
   shadow.position.y = 0.052
   actor.add(shadow)
-  load({ lumi, shade, regent }[kind])
+  load({ lumi, shade, regent, drake }[kind])
     .then(({ scene: source }) => {
       const model = source.clone(true)
       const bounds = new T.Box3().setFromObject(model, true)
@@ -53,11 +56,11 @@ export function spirit(scene, kind, x, z) {
         m.castShadow = true
         m.frustumCulled = false
         const map = m.material.map
-        if (map) map.anisotropy = 4
+        fitTexture(map)
         m.material = new T.MeshLambertMaterial({ map })
         m.material.customProgramCacheKey = () => kind
         m.material.onBeforeCompile = (s) => {
-          Object.assign(s.uniforms, { beat, flash })
+          Object.assign(s.uniforms, { beat, flash, frostMark })
           const bend = friendly
             ? 'float ear=smoothstep(.62,.97,position.y); transformed.x+=.048*ear*sin(beat*3.+position.z*9.);'
             : 'float wing=smoothstep(' +
@@ -67,12 +70,13 @@ export function spirit(scene, kind, x, z) {
             'uniform float beat;\n' +
             s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + bend)
           s.fragmentShader =
-            'uniform float flash;\n' +
+            'uniform float flash,frostMark;\n' +
             s.fragmentShader.replace(
               '#include <opaque_fragment>',
               `
        float rim=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),3.);
        outgoingLight=outgoingLight*.61+diffuseColor.rgb*.62+rim*vec3(.11,.24,.35)+flash*vec3(.94,.66,.34);
+       outgoingLight=mix(outgoingLight,outgoingLight*vec3(.4,.85,1.15)+vec3(.012,.19,.42)+rim*vec3(.33,.76,1.),smoothstep(0.,.4,frostMark));
        #include <opaque_fragment>`
             )
         }
@@ -87,7 +91,9 @@ export function spirit(scene, kind, x, z) {
     flash.value = Math.max(0, flash.value - dt * 6)
     puppet.position.y = friendly
       ? 0.015 + 0.064 * Math.max(0, sin(a * 2.8)) ** 4
-      : 0.49 + 0.147 * sin(a * 3) + charge * 0.43
+      : kind === 'drake'
+        ? 0.85 + 0.22 * sin(a * 3.7) + charge * 0.72
+        : 0.49 + 0.147 * sin(a * 3) + charge * 0.43
     puppet.rotation.z = 0.049 * sin(a * 2.9)
     puppet.rotation.x = (friendly ? 0.044 : 0.087) * cos(a * 2.3) - 0.26 * charge
     const p = actor.position,
@@ -95,7 +101,7 @@ export function spirit(scene, kind, x, z) {
     actor.rotation.y += Math.atan2(sin(diff), cos(diff)) * (1 - Math.exp(-dt * 9))
     shadow.scale.setScalar(1 - 0.21 * puppet.position.y)
   }
-  return { actor, puppet, size, p: actor.position, update, flash }
+  return { actor, puppet, size, p: actor.position, update, flash, frostMark }
 }
 
 // Sample the ground at the moment of targeting. The warning follows slopes but never tracks the player.

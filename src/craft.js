@@ -193,9 +193,9 @@ export function village(city) {
   for (const [ax, az, bx, bz] of [
     [18, 8, 14, 2],
     [14, 2, 21, 3],
-    [19, -2, 21, 3],
-    [-32, -8, -29, -4],
-    [23, 46, 27, 43],
+    [19, -5, 25, 1],
+    [-32, -8, -31, 1],
+    [23, 46, 31, 41],
   ]) {
     const a = V(ax, height(ax, az) + 3.33, az),
       b = V(bx, height(bx, bz) + 3.28, bz),

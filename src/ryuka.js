@@ -1,3 +1,5 @@
+import { staff } from './skyward.js'
+import { fitTexture } from './device.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { T, V, sin, group as mount, rock, ball, sweep } from './art.js'
 import { compass } from './regalia.js'
@@ -8,7 +10,7 @@ import model from '../assets/Ryuka.glb?url'
 // Keep the baked paint readable under tree shadows. Only the sunny side
 // receives the second band of light. Edge colours follow the time of day.
 function silk(map, azure, expression) {
-  map.anisotropy = 4
+  fitTexture(map, 1536)
   const mat = new T.MeshLambertMaterial({ map })
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { azure, dusk, amber, expression })
@@ -140,7 +142,9 @@ export async function loadRyuka() {
   group.position.z = -0.04 * size
   return ({ root, body, head, legs, arms }) => {
     root.add(group)
-    const pitch=new T.Quaternion(), xAxis=V(1,0,0)
+    const pitch = new T.Quaternion(),
+      xAxis = V(1, 0, 0)
+    let ornament
     const sides = legs.map(({ s, hip, knee, ankle }, i) => {
       const get = (n) => bone((s === 1 ? 'Left' : 'Right') + n)
       const { arm, fore, hand } = arms[i]
@@ -154,6 +158,12 @@ export async function loadRyuka() {
         ai = a.clone().invert(),
         b = tilt(wrist),
         bi = b.clone().invert()
+      if (s === -1) {
+        const grip = new T.Group()
+        grip.quaternion.copy(b)
+        wrist.add(grip)
+        ornament = staff(grip, 1 / size)
+      }
       const thigh = get('Thigh'),
         shin = get('Knee'),
         foot = get('Boot')
@@ -184,10 +194,13 @@ export async function loadRyuka() {
         }
         // Remove pelvis yaw and roll in the leg chain, preserving the forward lean.
         thigh.quaternion.copy(hip.quaternion)
-        if(move>.001&&fly<.1&&swim<.1&&Math.abs(body.rotation.y)<.18){
-          const aligned=relax.copy(body.quaternion).invert()
-            .multiply(pitch.setFromAxisAngle(xAxis,body.rotation.x)).multiply(hip.quaternion)
-          thigh.quaternion.slerp(aligned,move)
+        if (move > 0.001 && fly < 0.1 && swim < 0.1 && Math.abs(body.rotation.y) < 0.18) {
+          const aligned = relax
+            .copy(body.quaternion)
+            .invert()
+            .multiply(pitch.setFromAxisAngle(xAxis, body.rotation.x))
+            .multiply(hip.quaternion)
+          thigh.quaternion.slerp(aligned, move)
         }
         shin.quaternion.copy(knee.quaternion)
         foot.quaternion.copy(ankle.quaternion)
@@ -214,6 +227,7 @@ export async function loadRyuka() {
     const zAxis = V(0, 0, 1)
     return {
       group,
+      staff: ornament,
       dress(on) {
         azure.value = Number(on)
       },

@@ -1,3 +1,4 @@
+import { tablet } from './device.js'
 import { horizon } from './horizon.js'
 import { nightSky, dusk, amber, afterglow } from './skytime.js'
 import { T, C, pi, sin, cos, rand, mesh } from './art.js'
@@ -6,9 +7,11 @@ import skyURL from '../assets/sky.png'
 export const clock = { value: 0 }
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const hill = (x, z, a, b, w, d) => Math.exp(-(((x - a) / w) ** 2 + ((z - b) / d) ** 2))
-// The eastern valley joins the old archipelago via the southern wheat field.
+// A continuous windward plain, from the western cliffs to the royal road.
+export const terrain = { width: 288, depth: 200, x: 18, z: 5 }
+export const limit = { x: 10, z: -22, r: 204 }
 export function height(x, z) {
-  if (x < 35) return oldLand(x, z)
+  if (x < 33) return meadowHeight(x, z)
   const dx = x - 90
   const shore = Math.hypot(dx / 57, (z - 14) / 73)
   const apron = clamp((1.06 - shore) * 6.5)
@@ -25,31 +28,32 @@ export function height(x, z) {
     7 * hill(x, z, 115, 19, 8, 13)
   const east = -6 + (plain + 6) * apron
   const link = 3.3 - ((z - 46 - 2 * sin(x * 0.16)) / 5) ** 2
-  let y = Math.max(east, x < 60 ? oldLand(x, z) : -6, x < 78 ? link : -6)
+  let y = Math.max(east, x < 69 ? meadowHeight(x, z) : -6, x < 78 ? link : -6)
   const t = clamp((z + 48) / 8) * clamp((-z - 26) / 6) * clamp((9 - Math.abs(dx)) * 0.25)
   if (z < -38 && Math.abs(dx) < 3.9) y = Math.min(y, 3.82)
   return y + (3.96 - y) * t
 }
-function oldLand(x, z) {
-  const h =
-    -6 +
-    21 * hill(x, z, -5, 35, 30, 24) +
-    11 * hill(x, z, 13, 3, 19, 18) +
-    13 * hill(x, z, -23, -11, 17, 18) +
-    17 * hill(x, z, 4, -46, 27, 20) +
-    10 * hill(x, z, -10, -27, 15, 21) +
-    15 * hill(x, z, 40, -25, 14, 15) +
-    19 * hill(x, z, -45, 22, 13, 14) +
-    18 * hill(x, z, 25, 47, 15, 15)
-  return (
-    h -
-    11 * hill(x, z, 3, -17, 15, 13) -
-    3.3 * hill(x, z, -12, -29, 17, 12) +
-    sin(x * 0.23 + z * 0.1) * 0.82 +
-    sin(z * 0.37 - x * 0.12) * 0.49 +
-    sin(x * 0.54 + z * 0.43) * 0.18 +
-    cos(z * 0.67 - x * 0.43) * 0.08
-  )
+function meadowHeight(x, z) {
+  const coast = Math.hypot((x + 26) / 88, (z - 5) / 85)
+  const edge = clamp((1.051 - coast + 0.023 * sin(x * 0.19 + z * 0.08) + 0.014 * sin(z * 0.28)) * 6.6)
+  if (!edge) return -6
+  const ridge = clamp((-x - 59 + 7 * sin(z * 0.111) + 3 * cos(x * 0.34)) * 0.146)
+  const plain =
+    5.54 +
+    1.24 * sin(z * 0.092 + x * 0.05) +
+    0.64 * cos(x * 0.23 - z * 0.12) +
+    0.17 * sin(z * 0.47 + x * 0.31) +
+    7.8 * hill(x, z, -4, 35, 28, 19) +
+    3.6 * hill(x, z, -24, -14, 20, 17) +
+    6.3 * hill(x, z, 4, -51, 30, 16) +
+    ridge * (5.75 + 2.51 * sin(x * 0.143 + z * 0.18)) +
+    4.4 * hill(x, z, -73, 44, 24, 18) +
+    4.7 * hill(x, z, 30, 51, 24, 23) -
+    11.8 * hill(x, z, 2, -18, 13, 11) -
+    10.8 * hill(x, z, -61, -24, 11, 21) -
+    8.6 * hill(x, z, -38, 51, 14, 12)
+  const dock = clamp((6.4 - Math.hypot(x + 23.65, z + 20.18)) * 0.24)
+  return -6 + (plain + (8.02 - plain) * dock + 6) * edge
 }
 export const pathX = (z) =>
   z > 0
@@ -61,9 +65,13 @@ export function trail(x, z) {
       Math.abs(x - 90 - 3.1 * sin(z * 0.124) * clamp((z + 37) / 15)),
       Math.abs(z - 46 - 2 * sin(x * 0.16)) + Math.max(0, x - 90)
     )
+  const west = Math.abs(z - 21 - 6.6 * sin((x + 33) * 0.082)) + Math.max(0, x + 21, -103 - x)
+  const headland = Math.abs(x + 81 + 5 * sin(z * 0.09)) + Math.max(0, -z - 50, z - 49)
   const main = Math.abs(x - pathX(z)) * (z < 0 ? 0.68 : 0.9)
   return Math.min(
     main,
+    west,
+    headland,
     Math.abs(z - (-14 + sin(x * 0.16) * 4)) + 0.6 + Math.max(0, Math.abs(x + 17) - 10),
     Math.abs(z - 42 + sin(x * 0.24) * 3) + 0.6 + Math.max(0, Math.abs(x - 12) - 12)
   )
@@ -127,12 +135,14 @@ export function landscape(scene) {
   )
   sky.castShadow = false
   sky.renderOrder = -10
-  const g = new T.PlaneGeometry(240, 180, 600, 450)
+  const nx = tablet ? 312 : 660,
+    nz = tablet ? 216 : 408
+  const g = new T.PlaneGeometry(terrain.width, terrain.depth, nx, nz)
   g.rotateX(-pi / 2)
-  g.translate(42, 0, 5)
+  g.translate(terrain.x, 0, terrain.z)
   const a = g.attributes.position,
     colors = [],
-    depths = new Uint8Array(601 * 451)
+    depths = new Uint8Array((nx + 1) * (nz + 1))
   const greens = ['#66b856', '#a1cf51', '#c5da56', '#479e65'].map(C),
     sand = C('#ebd093'),
     dirt = C('#deaf66'),
@@ -159,6 +169,8 @@ export function landscape(scene) {
     colors.push(c.r, c.g, c.b)
     depths[i] = Math.round(clamp((1 - y) / 8) * 255)
   }
+  // Keep the same subsequent foliage seed for all terrain densities.
+  for (let i = a.count; i < 601 * 451; i++) rand()
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   g.computeVertexNormals()
   const ground = mesh(scene, g, new T.MeshStandardMaterial({ vertexColors: true }))
@@ -173,7 +185,7 @@ export function landscape(scene) {
         '#include <color_fragment>',
         `#include <color_fragment>
  vec2 uvL=vLand.xz;
- if(vLand.x>52.){
+ if(vLand.x>52.||vLand.x< -48.){
    vec3 slope=normalize(cross(dFdx(vLand),dFdy(vLand)));
    float rockFace=1.-smoothstep(.52,.76,abs(slope.y));
    vec2 seam=vec2(vLand.x*.68+vLand.z*.84+.23*vLand.y,vLand.y);
@@ -187,7 +199,7 @@ export function landscape(scene) {
  `
       )
   }
-  const seabed = new T.DataTexture(depths, 601, 451, T.RedFormat)
+  const seabed = new T.DataTexture(depths, nx + 1, nz + 1, T.RedFormat)
   seabed.minFilter = seabed.magFilter = T.LinearFilter
   seabed.needsUpdate = true
   const ocean = mesh(
@@ -200,9 +212,11 @@ export function landscape(scene) {
         amber,
         clouds: { value: skyMap },
         seabed: { value: seabed },
+        seabedBox: { value: new T.Vector4(terrain.x, terrain.z, terrain.width, terrain.depth) },
+        depthScale: { value: new T.Vector2(nx / (nx + 1), nz / (nz + 1)) },
       },
       vertexShader: `varying vec3 wp;void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
-      fragmentShader: glsl + lagoon,
+      fragmentShader: (tablet ? '#define LIGHT_WATER\n' : '') + glsl + lagoon,
     })
   )
   ocean.rotation.x = -pi / 2

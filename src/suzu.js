@@ -1,3 +1,4 @@
+import { fitTexture } from './device.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { T, sin, cos, group, glow, rock } from './art.js'
@@ -25,7 +26,7 @@ export function companion(scene, fallback) {
       pet.position.set(0, -0.5, 0.08)
       pet.traverse((obj) => {
         if (!obj.isMesh) return
-        const mat = new T.MeshLambertMaterial({ map: obj.material.map })
+        const mat = new T.MeshLambertMaterial({ map: fitTexture(obj.material.map, 512) })
         mat.onBeforeCompile = (shader) => {
           shader.uniforms.flap = clock
           shader.vertexShader =

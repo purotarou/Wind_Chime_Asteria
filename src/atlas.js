@@ -1,34 +1,42 @@
+import { tablet } from './device.js'
+import { limit } from './land.js'
+export const chartBounds = { x: -130, z: -165, span: 300 }
 import { docks, garden } from './harbor.js'
 import { keepers } from './keepers.js'
 import { forest } from './space.js'
 import { tau, cos, sin } from './art.js'
 import { height, bells, motes, trail, clamp } from './land.js'
 const points = [
-  [90,-145,'潮冠城'],[90,66,'春風の原'],[120,26,'鏡の泉'],
+  [-86, 38, '夕映えの高原'],
+  [-85, -36, '風見の里'],
+  [-55, -25, '青磁の湖'],
+  [90, -145, '潮冠城'],
+  [90, 66, '春風の原'],
+  [120, 26, '鏡の泉'],
   [-1, -65, '天環の聖堂'],
   [-34, -61, garden.name],
   [-49, -14, '桜守の丘'],
-  [39, -32, '東の環礁'],
+  [39, -32, '東の石門'],
   [34, 8, '潮騒の風車'],
-  [-3, 37, '風待ちの高台'],
+  [-3, 37, '風待ちの原'],
   [-47, 29, '西の離宮'],
   [26, 56, '麦風の里'],
 ]
 export function topography() {
   const cv = document.createElement('canvas'),
-    n = 810
+    n = tablet ? 510 : 810
   cv.width = cv.height = n
   const ctx = cv.getContext('2d'),
     im = ctx.createImageData(n, n),
     data = im.data
-  const step = 260 / n
+  const step = chartBounds.span / n
   const mix = (a, b, k) => a + (b - a) * clamp(k)
   const row = new Float32Array(n)
   for (let j = 0; j < n; j++) {
     let last = 0
     for (let i = 0; i < n; i++) {
-      const x = i * step - 104,
-        z = j * step - 155,
+      const x = i * step + chartBounds.x,
+        z = j * step + chartBounds.z,
         h = height(x, z),
         s = trail(x, z)
       const p = (j * n + i) * 4,
@@ -91,14 +99,16 @@ export function topography() {
   ctx.putImageData(im, 0, 0)
   ctx.translate(n / 2, n / 2)
   ctx.scale(1 / step, 1 / step)
-  ctx.translate(-26,25)
-  ctx.fillStyle='#eedcb9'
-  ctx.fillRect(86.5,-88,7,50)
-  ctx.fillRect(68,-138,44,52)
-  ctx.fillStyle='#375f84'
-  ctx.fillRect(69,-136,42,23)
-  ctx.fillStyle='#59bbc7'
-  ctx.beginPath();ctx.arc(82.6,-97,3.4,0,tau);ctx.fill()
+  ctx.translate(-20, 15)
+  ctx.fillStyle = '#eedcb9'
+  ctx.fillRect(86.5, -88, 7, 50)
+  ctx.fillRect(68, -138, 44, 52)
+  ctx.fillStyle = '#375f84'
+  ctx.fillRect(69, -136, 42, 23)
+  ctx.fillStyle = '#59bbc7'
+  ctx.beginPath()
+  ctx.arc(90, -99.5, 4.5, 0, tau)
+  ctx.fill()
   for (const { x, z, k, pink } of forest) {
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = pink ? '#d98e98' : '#438468'
@@ -116,9 +126,13 @@ export function topography() {
     [15, 2, 2, 2],
     [-32, -8, 2, 2],
     [23, 46, 2, 2],
-    [19, 6, 2, 1.5],
-    [-29, -4, 2, 1.5],
-    [13, 44, 2, 1.5],
+    [-82, -22, 3, 2.5],
+    [-94, -26, 3, 2.5],
+    [-76, -14, 3, 2.5],
+    [-89, 23, 3, 2.5],
+    [20, 8, 3, 2.5],
+    [-31, 1, 3, 2.5],
+    [16, 47, 3, 2.5],
   ]) {
     ctx.fillStyle = '#8b604b'
     ctx.fillRect(x - w, z - h, w * 2, h * 2)
@@ -217,15 +231,21 @@ export function topography() {
 }
 export function cartography(ctx, pos, yaw, state, full, chart) {
   const size = ctx.canvas.width,
-    k = full ? size / 260 : 6.1,
+    k = full ? size / chartBounds.span : 6.1,
     h = size / 2
   ctx.save()
   ctx.fillStyle = '#286284'
   ctx.fillRect(0, 0, size, size)
   ctx.translate(h, h)
   if (!full) ctx.translate(-pos.x * k, -(pos.z + 4) * k)
-  else ctx.translate(-26*k,21*k)
-  ctx.drawImage(chart, -104 * k, -151 * k, 260 * k, 260 * k)
+  else ctx.translate(-20 * k, 11 * k)
+  ctx.drawImage(
+    chart,
+    chartBounds.x * k,
+    (chartBounds.z + 4) * k,
+    chartBounds.span * k,
+    chartBounds.span * k
+  )
   const mark = (x, z, s, color, w = 23) => {
     ctx.save()
     ctx.translate(x * k, (z + 4) * k)
@@ -278,10 +298,12 @@ export function cartography(ctx, pos, yaw, state, full, chart) {
     }
     mark(x, z, lit ? '✧' : '◆', lit ? '#66fff6' : '#ffce4b', full ? 29 : 24)
   })
-  if(state.destination&&!state.pin){
-    const [tx,tz]=state.destination,dx=tx-pos.x,dz=tz-pos.z
-    const t=full?1:Math.min(1,20/Math.max(.1,Math.hypot(dx,dz)))
-    mark(pos.x+dx*t,pos.z+dz*t,'♢','#fff1a1',full?38:32)
+  if (state.destination && !state.pin) {
+    const [tx, tz] = state.destination,
+      dx = tx - pos.x,
+      dz = tz - pos.z
+    const t = full ? 1 : Math.min(1, 20 / Math.max(0.1, Math.hypot(dx, dz)))
+    mark(pos.x + dx * t, pos.z + dz * t, '♢', '#fff1a1', full ? 38 : 32)
   }
   if (state.pin) {
     const [x, z] = state.pin,
@@ -329,6 +351,6 @@ export function mapPoint(x, z, state) {
   const dist = (p) => Math.hypot(p[0] - x, p[1] - z)
   const first = places.sort((a, b) => dist(a) - dist(b))[0]
   if (dist(first) < 4.2) return first
-  if (Math.hypot(x-35, z +25) > 161) return null
+  if (Math.hypot(x - limit.x, z - limit.z) > limit.r) return null
   return [x, z, '地図の目印']
 }

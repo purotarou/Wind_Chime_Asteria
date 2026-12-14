@@ -1,6 +1,7 @@
+import { tablet } from './device.js'
 import { cloudShade } from './daylight.js'
 import { bladeGeometry, flowerGeometry, foliageTexture } from './sprouts.js'
-import { finishVillage } from './glaze.js'
+import { districts } from './glaze.js'
 import { quality } from './quality.js'
 import { keepers } from './keepers.js'
 import { dusk, amber } from './skytime.js'
@@ -27,6 +28,7 @@ function instanced(scene, g, mat, instances, shadow = false) {
   })
   obj.castShadow = shadow
   obj.receiveShadow = true
+  if (tablet) obj.computeBoundingSphere()
   scene.add(obj)
   return obj
 }
@@ -69,9 +71,18 @@ export function meadow(scene) {
     leaves = []
   const blossom = flowerGeometry()
   const tiles = new Map()
-  for (let i = 0; i < 251000; i++) {
-    const x = i < 115000 ? R(-56, 55) : R(55, 146),
-      z = i < 115000 ? R(-63, 57) : R(-50, 82),
+  for (let i = 0; i < 335000; i++) {
+    const x = i < 115000 ? R(-56, 55) : i < 251000 ? R(55, 146) : i < 307000 ? R(-116, -56) : R(-56, 55),
+      z =
+        i < 115000
+          ? R(-63, 57)
+          : i < 251000
+            ? R(-50, 82)
+            : i < 307000
+              ? R(-62, 76)
+              : i % 2
+                ? R(-82, -63)
+                : R(57, 89),
       h = height(x, z),
       s = trail(x, z)
     if (z < -37.85 && Math.abs(x - 90) < 3.85) continue
@@ -152,12 +163,17 @@ export function meadow(scene) {
     stone.rotation.set(R(-0.3, 0.3), R(0, 6), R(-0.4, 0.4))
     if (k > 0.55) block(x, z, k * 0.68, k * 0.53)
   }
-  finishVillage(stones)
+  districts(stones)
   function tree(x, z, k, pink) {
     for (const h of keepers)
       if (Math.hypot(x - h.x, z - h.z - 0.81) < 2.55) x = h.x + Math.sign(h.x - x || 1) * 3.75
     const y = height(x, z)
-    if (y < 0.7) return
+    if (
+      y < 0.7 ||
+      Math.hypot(x + 23.65, z + 20.18) < 3 ||
+      (Math.abs(x + 23.3) < 1.9 && z < -10 && z > -21)
+    )
+      return
     block(x, z, k * 0.32, k * 3.6, y, 'tree')
     forest.push({ x, z, k, pink })
     const t = group(trees, x, y, z)
@@ -245,6 +261,19 @@ export function meadow(scene) {
     [82, -34, 1.22, true],
   ])
     tree(...t)
+  for (let i = 0; i < 93; i++) {
+    const x = R(-112, 47),
+      z = R(-72, 82)
+    if (
+      (x > -52 && z > -60 && z < 55) ||
+      trail(x, z) < 4.7 ||
+      height(x, z) < 1.85 ||
+      (x < -70 && z > -34 && z < -9) ||
+      forest.some((o) => Math.hypot(o.x - x, o.z - z) < 7)
+    )
+      continue
+    tree(x, z, R(0.92, 2.08), i % 11 === 0)
+  }
   // Broken bands of pale stone and low foliage along the valley escarpment.
   // Use a private seed so that editing the verge leaves western routes intact.
   let localSeed = 8149
@@ -300,11 +329,12 @@ export function meadow(scene) {
       }
     }
   }
-  if (ridge.children.length) finishVillage(ridge)
-  const timber = finishVillage(trees)
-  const bark = timber.material.clone()
-  bark.onBeforeCompile = timber.material.onBeforeCompile
-  timber.material = cloudShade(bark, true)
+  if (ridge.children.length) districts(ridge)
+  const timber = districts(trees)
+  const bark = timber[0].material.clone()
+  bark.onBeforeCompile = timber[0].material.onBeforeCompile
+  cloudShade(bark, true)
+  for (const batch of timber) batch.material = bark
   const puff = new T.IcosahedronGeometry(1, 0)
   const att = puff.attributes.position
   for (let i = 0; i < att.count; i++) {
@@ -319,13 +349,14 @@ export function meadow(scene) {
   )
   canopy.colorWrite = false
   canopy.depthWrite = false
-  instanced(
-    scene,
-    puff,
-    canopy,
-    leaves.map(([x, y, z, w, h, d, a, c]) => [x, y, z, w * 0.54, h * 0.6, d * 0.54, a, c]),
-    true
-  )
+  if (!tablet)
+    instanced(
+      scene,
+      puff,
+      canopy,
+      leaves.map(([x, y, z, w, h, d, a, c]) => [x, y, z, w * 0.54, h * 0.6, d * 0.54, a, c]),
+      true
+    )
   // Each tuft has its own lit edge, interrupted by individual leaves.
   // Preserve the deterministic sequence used by the independent scenery layers.
   for (let i = 0; i < 1240; i++) rand()
@@ -374,9 +405,10 @@ export function meadow(scene) {
       const a = tile.boundingSphere
       if (a) {
         const d = a.center.distanceTo(cam.position)
-        tile.visible = d < [26, 39, 46][quality.level]
+        tile.visible = d < (tablet ? [19, 26, 34] : [26, 39, 46])[quality.level]
         const coverage =
-          [0.66, 1, 1][quality.level] * Math.min(1, Math.pow([10, 13, 18][quality.level] / d, 2))
+          (tablet ? [0.45, 0.64, 0.85] : [0.66, 1, 1])[quality.level] *
+          Math.min(1, Math.pow((tablet ? [8, 10, 12] : [10, 13, 18])[quality.level] / d, 2))
         tile.count = Math.ceil(tile.instanceMatrix.count * coverage)
       }
     }
