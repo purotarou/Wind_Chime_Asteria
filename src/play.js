@@ -1,3 +1,4 @@
+import { storm } from './storm.js'
 import { skate } from './skate.js'
 import { lyre as createLyre, readTune } from './lyre.js'
 import { voyage } from './voyage.js'
@@ -23,6 +24,8 @@ function read() {
   const valid = (a, n) =>
     Array.isArray(a) ? [...new Set(a.filter((i) => Number.isInteger(i) && i >= 0 && i < n))] : []
   return {
+    chapter:Number.isInteger(s?.chapter)&&s.chapter>=0&&s.chapter<=5?s.chapter:0,
+    court:!!s?.court,
     songs: valid(s?.songs, 3),
     garden: !!s?.garden,
     harmony: !!s?.harmony,
@@ -48,6 +51,10 @@ export function play({ scene, cam, render, world, player }) {
     velocity = V(),
     stick = { x: 0, z: 0 },
     touches = new Map()
+  const start=state.chapter>=4?[90,-126]:state.chapter===3?(state.court?[90,-90]:[90,-36]):state.chapter===2?[90,4]:[90,53]
+  pos.set(start[0],ground(...start),start[1])
+  Object.assign(view,{yaw:0,zoom:5.2,pitch:state.chapter>=4?.19:.105})
+  Object.assign(targetView,view)
   let energy = 1,
     vy = 0,
     air = false,
@@ -110,6 +117,9 @@ export function play({ scene, cam, render, world, player }) {
   const completed = () => state.lit.length === bells.length
   const floorAt = (x, z) => ground(x, z, pos.y)
   const lens = studio({ render, scene, cam, player, view, targetView, toggleTime: () => action('time') })
+  const unlock=()=>{if(document.pointerLockElement===canvas)document.exitPointerLock()}
+  const story=storm({scene,cam,pos,player,fx,state,save,hud,resetInput,warp,
+    face(a){turn=a;player.root.rotation.y=a},act:action})
   function sync() {
     player.select(state.classic)
     player.dress(state.azure && state.got.length >= 12)
@@ -122,7 +132,7 @@ export function play({ scene, cam, render, world, player }) {
   }
   function save() {
     try {
-      localStorage.setItem(SAVE, JSON.stringify({ ...state, pin: undefined }))
+      localStorage.setItem(SAVE, JSON.stringify({ ...state, pin: undefined,destination:undefined }))
       saved = true
     } catch {
       saved = false
@@ -196,6 +206,7 @@ export function play({ scene, cam, render, world, player }) {
       tide()
       return
     }
+    if(!air&&story.talk())return
     if (atHarp()) {
       lyre.open()
       return
@@ -256,7 +267,7 @@ export function play({ scene, cam, render, world, player }) {
         nearestObjective()
       } else launch()
     } else {
-      if (nearest === -1) {
+      if (nearest === -1&&!state.destination) {
         hud.toast('群島の星をすべて見つけた')
         audio.chime([81, 86, 88])
         return
@@ -265,11 +276,11 @@ export function play({ scene, cam, render, world, player }) {
       guideTime = 11
       audio.chime([76, 83, 88])
       fx.pulse(pos.clone().add(V(0, 0.29, 0)), 0x83ffff)
-      const [x, z, name] = state.pin || (completed() ? motes : bells)[nearest]
+      const [x, z, name] = state.pin || state.destination || (completed() ? motes : bells)[nearest]
       const a = Math.atan2(pos.x - x, pos.z - z)
       targetView.yaw += Math.atan2(sin(a - targetView.yaw), cos(a - targetView.yaw))
       targetView.pitch = 0.26
-      hud.toast((name || '星のかけら') + '　・　' + Math.round(dist) + ' m')
+      hud.toast((name || '星のかけら') + '　・　' + Math.round(Math.hypot(x-pos.x,z-pos.z)) + ' m')
     }
   }
   function launch() {
@@ -335,9 +346,10 @@ export function play({ scene, cam, render, world, player }) {
       landAt(1)
       return
     }
-    const [x, z, name] = bells[i] || [0, 28, '風待ちの高台']
-    const a = i === -1 ? z : z + 1.86
-    pos.set(x, floorAt(x, a), a)
+    const [x, z, name] = i===4?[90,53,'春風の原']:i===5&&state.chapter>=3?[90,-90,'潮冠城']:bells[i] || [0, 28, '風待ちの高台']
+    const a = i === -1 || i>=4 ? z : z + 1.86
+    state.pin=null
+    pos.set(x, ground(x, a), a)
     velocity.set(0, 0, 0)
     vy = boost = guideTime = jumpQueue = 0
     air = glide = false
@@ -345,7 +357,7 @@ export function play({ scene, cam, render, world, player }) {
     energy = 1
     turn = pi
     player.root.rotation.y = turn
-    Object.assign(view, defaultView)
+    Object.assign(view, i>=4?{yaw:0,pitch:.105,zoom:5.2}:defaultView)
     Object.assign(targetView, view)
     action('close')
     hud.area(name)
@@ -354,6 +366,7 @@ export function play({ scene, cam, render, world, player }) {
     nearestObjective()
   }
   function resetInput() {
+    unlock()
     keys.clear()
     sprint = false
     stick.x = stick.z = 0
@@ -367,6 +380,7 @@ export function play({ scene, cam, render, world, player }) {
   }
   function action(id, i) {
     if (id !== 'sound') audio.start()
+    if(story.talking){if(id==='power')story.talk();return}
     if (id === 'pin') {
       state.pin = i
       action('close')
@@ -461,12 +475,13 @@ export function play({ scene, cam, render, world, player }) {
       return
     }
     if (modal || photo) return
+    if ((id==='slash'||id==='wave')&&!riding&&!glide&&!belowWaves())story.cast(id==='wave')
     if (id === 'jump') jump()
     if (id === 'power' || id === 'context' || id === 'quest') power()
   }
   const mapped = {
     Space: 'jump',
-    KeyE: 'power',
+    KeyE: 'power',KeyJ:'slash',KeyQ:'wave',
     KeyT: 'time',
     KeyM: 'map',
     KeyH: 'help',
@@ -478,6 +493,13 @@ export function play({ scene, cam, render, world, player }) {
     if (e.target?.type === 'range' && e.code.startsWith('Arrow')) return
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault()
     if (e.repeat) return
+    if(story.talking){
+      e.preventDefault()
+      if(e.code==='Escape')story.close()
+      else if(['KeyE','Enter','Space'].includes(e.code))story.talk()
+      return
+    }
+    if(e.code==='Escape'&&document.pointerLockElement===canvas){unlock();return}
     if (lyre.active) {
       e.preventDefault()
       lyre.key(e.code)
@@ -511,7 +533,8 @@ export function play({ scene, cam, render, world, player }) {
       return
     }
     if (e.code === 'Escape') {
-      action(modal || photo ? 'close' : 'help')
+      if(modal||photo)action('close')
+      else if(performance.now()-lastUnlock>200)action('help')
       return
     }
     if (photo) {
@@ -553,8 +576,33 @@ export function play({ scene, cam, render, world, player }) {
     sprint = false
     dash.classList.remove('active')
   }
+  const locked=()=>document.pointerLockElement===canvas
+  const mouseGame=()=>!photo&&!modal&&!film.active&&!race.active&&!song.active&&!lyre.active&&!story.talking&&!ferry.active
+  let fallback=false,lastUnlock=-1000
+  document.addEventListener('pointerlockchange',()=>{
+    touches.clear();drag=null
+    if(!locked())lastUnlock=performance.now()
+  })
+  document.addEventListener('pointerlockerror',()=>{
+    fallback=true;hud.toast('視点をドラッグで操作　・　J で攻撃')
+  })
+  document.addEventListener('mousemove',e=>{
+    if(!locked()||!mouseGame())return
+    targetView.yaw-=e.movementX*.0032
+    targetView.pitch=clamp(targetView.pitch+e.movementY*.003,-.49,1.21)
+  })
   canvas.onpointerdown = (e) => {
     audio.start()
+    if(e.pointerType==='mouse'&&mouseGame()){
+      if(locked()){
+        if(e.button===0||e.button===2)action(e.button===0?'slash':'wave')
+        return
+      }
+      if(e.button===0&&canvas.requestPointerLock&&!fallback&&performance.now()-lastUnlock>1000){
+        try{canvas.requestPointerLock()?.catch(()=>{fallback=true})}catch{fallback=true}
+        if(!fallback)return
+      }
+    }
     canvas.setPointerCapture(e.pointerId)
     if (
       !photo &&
@@ -632,12 +680,12 @@ export function play({ scene, cam, render, world, player }) {
     const ground = height(pos.x, pos.z),
       water = ground < -0.45 && !air && pos.y < 0.1
     const fast = (sprint || key('ShiftLeft') || key('ShiftRight')) && !exhausted && energy > 0
-    const speed = riding ? (fast ? 13.8 : 10.42) : glide ? 8.4 : water ? 3.1 : fast ? 7.7 : 4.48
+    const speed = riding ? (fast ? 13.8 : 10.42) : glide ? 8.4 : water ? 3.1 : fast ? 8.45 : 4.12
     const input = V(x, 0, z)
     if (input.length() > 1) input.normalize()
     if (glide && input.length() < 0.1) input.z = -1
     input.applyAxisAngle(V(0, 1, 0), view.yaw)
-    velocity.lerp(input.multiplyScalar(speed), 1 - Math.exp(-dt * (riding ? 5.1 : air ? 5.6 : 14)))
+    velocity.lerp(input.multiplyScalar(speed), 1 - Math.exp(-dt * (riding ? 5.1 : air ? 5.6 : fast ? 8.4 : 14)))
     if (velocity.length() > 0.15) {
       const a = Math.atan2(velocity.x, velocity.z)
       turn += Math.atan2(sin(a - turn), cos(a - turn)) * (1 - Math.exp(-dt * 14))
@@ -657,16 +705,16 @@ export function play({ scene, cam, render, world, player }) {
     }
     jumpQueue = Math.max(0, jumpQueue - dt)
     pos.addScaledVector(velocity, dt)
-    collide(pos)
-    const bound = Math.hypot(pos.x, pos.z + 3)
-    if (bound > 66 && !outside) {
+    collide(pos,state.chapter<3)
+    const bound = Math.hypot(pos.x-35, pos.z + 25)
+    if (bound > 156 && !outside) {
       outside = true
       hud.toast('外海への風が強い　・　島へ戻ろう')
     }
-    if (bound < 63) outside = false
-    if (bound > 69) {
-      pos.x *= 69 / bound
-      pos.z = ((pos.z + 3) * 69) / bound - 3
+    if (bound < 151) outside = false
+    if (bound > 161) {
+      pos.x=35+(pos.x-35)*161/bound
+      pos.z = ((pos.z + 25) * 161) / bound - 25
     }
     const beach = floorAt(pos.x, pos.z)
     // A short hop carries the rider over the last wave and onto dry ground.
@@ -750,8 +798,8 @@ export function play({ scene, cam, render, world, player }) {
       hud.area(lastArea)
     }
     guideTime -= dt
-    if ((guideTime > 0 || state.pin) && nearest !== -1) {
-      const [x, z] = state.pin || (completed() ? motes : bells)[nearest]
+    if ((guideTime > 0 || state.pin) && (nearest !== -1||state.destination)) {
+      const [x, z] = state.pin || state.destination || (completed() ? motes : bells)[nearest]
       guide = V(x - pos.x, 0, z - pos.z)
         .clampLength(0, 3.35)
         .add(pos)
@@ -774,6 +822,12 @@ export function play({ scene, cam, render, world, player }) {
     }
   }
   function update(dt) {
+    if(story.talking){
+      const focus=pos.clone().lerp(scene.getObjectByName('lumi').position,.56).add(V(0,1.03,0))
+      const offset=V(3.25,.84,1.93)
+      cam.position.lerp(focus.clone().add(offset),1-Math.exp(-dt*5.7))
+      cam.lookAt(focus);return time
+    }
     audio.sceneMusic(night, sunset)
     world.device.tick(time, dt)
     if (ferry.active) {
@@ -811,6 +865,7 @@ export function play({ scene, cam, render, world, player }) {
       )
       const steps = Math.ceil(dt / 0.012)
       for (let i = 0; i < steps; i++) tick(dt / steps)
+      if(!race.active)story.tick(time,dt,!riding&&!glide&&!belowWaves())
       step = player.pose(time, dt, velocity.length(), !air, glide, floorAt(pos.x, pos.z), vy, riding)
       fx.update(time, dt, pos, state.lit, guide, view.yaw, Boolean(state.pin || guideTime > 0))
       if (!race.active) {
@@ -826,7 +881,7 @@ export function play({ scene, cam, render, world, player }) {
                 : port === 1
                   ? '桜守の丘に戻る'
                   : ''
-        hud.update(pos, view.yaw, state, near, energy, air, glide, dist, cue, riding)
+        hud.update(pos, view.yaw, state, near, energy, air, glide, dist, cue||(!air?story.cue:""), riding)
       }
     }
     audio.audioTick(
@@ -851,12 +906,14 @@ export function play({ scene, cam, render, world, player }) {
     camY = damp(camY, Math.max(-0.75, pos.y), air ? 16 : 13, dt)
     const { yaw, pitch, zoom } = view
     const target = V(pos.x, camY + (photo ? lens.height : Math.min(1.57, 1.04 + zoom * 0.105)), pos.z)
+    const fighting=!photo&&story.battle
+    const boss=fighting&&story.boss
     surfOffset = damp(surfOffset, riding ? 1 : 0, 8, dt)
     const tracked = followCamera(
       target,
       yaw,
-      pitch + 0.121 * surfOffset,
-      zoom + (glide ? 0.93 : 1.938 * surfOffset),
+      pitch + 0.121 * surfOffset+(fighting?.194:0),
+      zoom + (glide ? 0.93 : 1.938 * surfOffset)+(boss?2.88:fighting?1.84:0),
       camRange,
       dt
     )
@@ -888,6 +945,7 @@ export function play({ scene, cam, render, world, player }) {
   nearestObjective()
   return {
     update,
+    story,
     draw: lens.draw,
     state,
     race,

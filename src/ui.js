@@ -72,7 +72,7 @@ export function ui(action, hasRyuka) {
  <div id="energy"><div>${icon('wind')}<span><i></i></span></div></div>
  <div id="actions">${button('sprint', 'run', 'ダッシュ', 'Shift')}${button('power', 'wind', '風の導き', 'E')}${button('jump', 'jump', 'ジャンプ', 'Space')}</div>
  <button id="context"></button>
- <div id="tutorial"> <kbd>WASD</kbd> 移動　 <kbd>ドラッグ</kbd> 視点　 <kbd>Space</kbd> ジャンプ　 <kbd>E</kbd> 導き </div>
+ <div id="tutorial"> <kbd>WASD</kbd> 移動　 <kbd>クリック</kbd> 視点操作　<kbd>Esc</kbd> 解除　 <kbd>Space</kbd> ジャンプ　 <kbd>E</kbd> 話す・導き </div>
  </main>
  <div id="capture">${button('save', 'camera', '写真を保存')}${button('exit', 'cross', '撮影を終了')}</div>
  <aside id="modal" hidden><section><header><h1></h1>${button('close', 'cross', '閉じる')}</header><div id="content"></div></section></aside>
@@ -147,8 +147,8 @@ export function ui(action, hasRyuka) {
       $('chart').onclick = (e) => {
         const rect = $('chart').getBoundingClientRect()
         const spot = mapPoint(
-          ((e.clientX - rect.left) * 148) / rect.width - 74,
-          ((e.clientY - rect.top) * 148) / rect.height - 78,
+          ((e.clientX - rect.left) * 260) / rect.width - 104,
+          ((e.clientY - rect.top) * 260) / rect.height - 155,
           state
         )
         if (spot) action('pin', spot)
@@ -161,6 +161,13 @@ export function ui(action, hasRyuka) {
         el.onclick = () => action('warp', i - 1)
         $('warps').append(el)
       })
+      for(const [i,name] of [[4,'春風の原'],[5,'潮冠城前']]){
+       const b=document.createElement('button')
+       b.innerHTML=icon('compass')+name
+       b.disabled=i===5&&(!state.court||state.chapter<3)
+       b.onclick=()=>action('warp',i)
+       $('warps').append(b)
+      }
       const station = document.createElement('button')
       station.id = 'dock'
       station.innerHTML = icon('compass') + '船着場へ案内'
@@ -195,7 +202,7 @@ export function ui(action, hasRyuka) {
  ${stories.map(([title, story], i) => '<div class="memory ' + (state.lit.includes(i) ? 'read' : '') + '">' + icon('bell') + '<div><b>' + title + '</b><p>' + (state.lit.includes(i) ? story : ['高台を下り、朱色の風車のふもとへ。', '浅瀬の向こう、桜に囲まれた石の門へ。', '北の大きな天球儀を目印に、聖堂の庭へ。'][i]) + '</p></div></div>').join('')}
  <div class="memory ${state.garden ? 'read' : ''}">${icon('wind')}<div><b>雲の音庭</b><p>${state.harmony ? '風の合奏を奏でると、海の向こうから琥珀色の夕映えが戻ってきた。時刻を変えて、もう一度見に行こう。' : state.garden ? '風に触れると、八本の弦が鳴った。島の歌を三つ覚えたら、もう一度弾いてみよう。' : '桜守の丘の石門をくぐり、北の桟橋から飛行船に乗ろう。'}</p></div></div>
  <p class="record">✦　星　${state.got.length} / 18　 ♫　${state.songs.length} / 3　 ${state.lit.length === 3 ? '滑空競技　' + state.best + ' pt' : '風の鐘　' + state.lit.length + ' / 3'}</p></div>
- <div class="chapter" hidden><p>鐘のそばで E を押すと、上昇気流が生まれます。気流の中で跳び、上空でもう一度ジャンプすると滑空できます。道に迷ったら E で風の精スズを呼びましょう。三つの鐘を鳴らすと、地図から滑空競技に挑戦できます。</p>
+ <div class="chapter" hidden><p>春風の原でルミと話し、潮冠城へ。画面をクリックして視点操作、Escで解除。左クリックか J で風の連撃、Q で周囲に旋風を放ちます。敵が赤い予兆を見せたら範囲の外へ走りましょう。M の地図から春風の原に戻れます。</p><p>鐘のそばで E を押すと、上昇気流が生まれます。気流の中で跳び、上空でもう一度ジャンプすると滑空できます。道に迷ったら E で風の精スズを呼びましょう。三つの鐘を鳴らすと、地図から滑空競技に挑戦できます。</p>
  <div class="keys">${controls.map(([key, d]) => '<div><kbd>' + key + '</kbd>' + d + '</div>').join('')}</div>
  <p>深い水で E を押すと「星波のエイ」を呼べます。エイの背からジャンプすると、海上からでも滑空できます。タッチ操作は左側で移動、右側で視点変更。進行はこのブラウザに自動保存されます。</p></div>
  <div class="chapter prefs" hidden>
@@ -302,7 +309,7 @@ export function ui(action, hasRyuka) {
   function update(pos, yaw, state, near, energy, air, glide, dist, cue, riding) {
     mapDraw(mini, pos, yaw, state, false)
     const key = [state.lit.length, state.got.length, Math.round(dist), state.pin?.[2], audible()].join()
-    if (prev !== key) {
+    if (prev !== key || state.destination || prev==="story") {
       prev = key
       $('sound').innerHTML = icon(audible() ? 'sound' : 'mute')
       $('score').textContent = state.got.length
@@ -315,6 +322,12 @@ export function ui(action, hasRyuka) {
             ? 'すべての星が空に還った'
             : '星のかけら　' + state.got.length + ' / 18'
           : state.lit.length + ' / 3　・　最寄りの鐘まで ' + Math.round(dist) + ' m'
+    }
+    if(state.destination&&!state.pin){
+      prev='story'
+      const [x,z,label,description]=state.destination
+      $('goal').textContent=label
+      $('detail').textContent=description+'　・　'+Math.round(Math.hypot(x-pos.x,z-pos.z))+' m'
     }
     const j = air && !glide ? 'glide' : 'jump'
     if (j !== prevJump) {

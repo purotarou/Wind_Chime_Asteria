@@ -259,11 +259,11 @@ export function hero(scene, model) {
     yoke.quaternion.copy(body.quaternion)
     if (!body.visible) outfit.update(poseTime, move, fly, swim, lean, phase, mode, faceMap)
   }
-  let ringTime = -20,
+  let castTime=-20,castKind=0,ringTime = -20,
     windTime = -20,
     still = 0
   let phase = 0,
-    move = 0,
+    move = 0,run=0, surge=0,
     fly = 0,
     air = 0,
     lean = 0,
@@ -291,6 +291,9 @@ export function hero(scene, model) {
     blink(t)
     const damp = 1 - Math.exp(-dt * 12)
     move += (Math.min(1, speed / 4) - move) * damp
+    const pace=T.MathUtils.smoothstep(speed,4.2,7.5)*(grounded&&!riding?1:0)
+    surge=Math.max(surge*Math.exp(-dt*6),pace-run)
+    run+=(pace-run)*(1-Math.exp(-dt*10))
     fly += (Number(glide) - fly) * damp
     air += (Number(!grounded) - air) * damp
     swim += ((grounded && !riding ? T.MathUtils.smoothstep(-floor, 0.51, 1.21) : 0) - swim) * damp
@@ -300,11 +303,11 @@ export function hero(scene, model) {
       breathe = sin(t * 2.42)
     body.position.y =
       0.91 - 0.083 * impact + 0.009 * breathe + 0.054 * stride * (0.42 - Math.abs(cos(phase)))
-    body.position.y += swim * (0.095 + 0.048 * sin(t * 4.47))
+    body.position.y += swim * (.022+.132*move + .034 * sin(t * 4.47))
     body.rotation.x =
-      0.19 * move + 0.25 * fly + 0.12 * impact + swim * (0.34 + 0.61 * move + 0.064 * sin(t * 4.47))
+      (.07+.28*run+.16*surge) * move + 0.33 * fly + 0.12 * impact + swim * (0.29 + 0.46 * move + 0.064 * sin(t * 4.47))
     body.position.z = -0.32 * swim * move
-    body.rotation.y = sin(phase) * 0.12 * stride
+    body.rotation.y = sin(phase) * 0.022 * stride
     head.rotation.x = -body.rotation.x * 0.78 + 0.033 * breathe
     head.rotation.y = lean * 0.62 - body.rotation.y + 0.078 * sin(t * 0.94) * (1 - move)
     skirt.rotation.x = -0.045 * move
@@ -312,11 +315,11 @@ export function hero(scene, model) {
     for (const { hip, knee, s } of legs) {
       const step = sin(phase) * s
       hip.rotation.x =
-        (-step * 0.76 - 0.19) * stride - 0.21 * impact + air * (s * 0.41 - 0.06 + 0.19 * fly)
+        (-step*(.51+.38*run) - .085-.27*run) * stride - 0.21 * impact + air * (s * 0.41 - 0.06 + 0.19 * fly)
       knee.rotation.x =
         0.045 +
         0.49 * impact +
-        stride * (0.28 + 0.88 * Math.max(0, s * cos(phase))) +
+        stride * (.18+.13*run + (.47+.66*run) * Math.max(0, s * cos(phase))) +
         air * (0.69 - 0.25 * s)
     }
     const planted = !riding && footing(dt, phase, move, air, swim, speed, floor)
@@ -335,9 +338,9 @@ export function hero(scene, model) {
     }
     pleats(t, stride, legs, air)
     for (const { arm, fore, s } of arms) {
-      arm.rotation.x = 0.1 + sin(phase) * s * 0.68 * stride + 0.32 * move
+      arm.rotation.x = 0.1 + sin(phase) * s * (.41+.37*run) * stride + (.16+.33*run) * move
       arm.rotation.z = s * (0.18 + 0.042 * breathe + air * 0.69 + fly * 0.57)
-      fore.rotation.x = -0.21 - 0.81 * stride - 0.24 * air
+      fore.rotation.x = -0.21 - (.22+.71*run) * stride - 0.24 * air
       const stroke = sin(t * 4.47)
       arm.rotation.z += s * swim * (1.13 + 0.21 * cos(t * 4.47))
       arm.rotation.y = swim * s * (-0.23 + 0.84 * stroke)
@@ -366,6 +369,21 @@ export function hero(scene, model) {
         arm.rotation.z += 0.64 * call + 0.78 * pause
         fore.rotation.x -= 0.47 * call + 0.79 * pause
         fore.rotation.z = 0.23 * call + 0.32 * pause
+      }
+    }
+    const sweep = T.MathUtils.clamp((t-castTime)/(castKind===3?.71:castKind===2?.54:.38),0,1)
+    const force=sin(pi*sweep)**.72*(1-swim)*(riding?0:1)
+    if(force>.001){
+      const side=castKind===1?-1:1, twist=force*(sweep-.42)*side
+      body.rotation.y+=twist*1.64
+      body.rotation.x+=force*(castKind===3?-.21:.17)
+      head.rotation.y-=twist*1.04
+      for(const {s,arm,fore} of arms){
+        const out=castKind>=2||s===side
+        arm.rotation.x+=(out?-1.59:.71)*force
+        arm.rotation.z+=s*force*(out?.59:.34)
+        arm.rotation.y+=out?twist*2.18:0
+        fore.rotation.x-=force*.32
       }
     }
     for (const { piece, s } of trains) {
@@ -483,6 +501,7 @@ export function hero(scene, model) {
       if (outfit) outfit.group.visible = !body.visible
       fit()
     },
+    cast(t,kind){castTime=t;castKind=kind;still=0},
     invoke(t, bell = false) {
       if (bell) ringTime = t
       else windTime = t

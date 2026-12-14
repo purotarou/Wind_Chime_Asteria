@@ -1,0 +1,287 @@
+import './storm.css'
+import { T,V,pi,sin,cos } from './art.js'
+import {ground} from './space.js'
+import {spirit,omen} from './spirits.js'
+import {magic} from './magic.js'
+import * as audio from './sound.js'
+
+const prologue=[
+ 'あっ、聞こえる？　よかった。私、書記のルミ。朝からずっと、口をぱくぱくさせてたの。',
+ '海の向こうの王さまが、島じゅうの声を集めてる。風鈴も鳴らない静けさは、長い耳には退屈でね。',
+ 'リュカ、草原と橋の夜梟を鎮めて。私も、お城で王さまに返したい言葉があるんだ。'
+]
+const epilogue=[
+ '王さまね、最後にここに残った夜、私に「おやすみ」って言ったの。私は書き留めるのに夢中で……。',
+ '朝まで返事を待ってたんだね。……おやすみなさい、王さま。',
+ 'ほら、波の音！　これからは、書く前にちゃんと返事するよ。ありがとう、リュカ。'
+]
+const $=id=>document.getElementById(id)
+const distance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+const icon=path=>'<svg viewBox="0 0 48 48" fill="currentColor"><path d="'+path+'"/></svg>'
+
+export function storm({scene,cam,pos,player,fx,state,save,hud,resetInput,warp,face,act}){
+ $('hud').insertAdjacentHTML('beforeend',`
+  <div id="duel" hidden><div id="impact"></div>
+  <div id="vitals">リュカ<b>100 / 100</b><span><i></i></span></div>
+  <div id="arts"><button id="wave" title="星響き [Q]" aria-label="星響き">${icon('M24 0 Q27 21 46 24 Q27 27 24 48 Q21 27 2 24 Q21 21 24 0 M39 2 L40 9 46 11 40 13 39 19 37 13 31 11 37 9Z')}<em hidden></em><kbd>Q</kbd><small>星響き</small></button>
+  <button id="slash" title="風切り [左クリック / J]" aria-label="風切り">${icon('M4 35 Q15 11 44 5 Q26 11 14 29 L30 19 Q24 35 4 35 M18 39 Q36 28 41 14 Q40 32 18 39')}<kbd>J</kbd><small>風切り</small></button></div></div>`)
+ document.body.insertAdjacentHTML('beforeend','<button id="tale" hidden><b>書記うさぎ・ルミ</b><span></span><i></i></button>')
+ const duel=$('duel'),tale=$('tale'),cooldown=$('wave').querySelector('em')
+ for(const id of ['wave','slash'])$(id).onclick=()=>act(id)
+ const spells=magic(scene),lumi=spirit(scene,'lumi',91.43,50.55)
+ const start=lumi.p.clone()
+ function nameplate(name,css=''){
+    const el=document.createElement('div')
+    el.className='nameplate '+css
+    el.textContent=name
+    if(css!=='friend')el.insertAdjacentHTML('beforeend','<span><i></i></span>')
+    el.hidden=true
+    duel.append(el);return el
+ }
+ const friend=nameplate('ルミ','friend')
+ const enemies=[[1,88,28],[1,92,26],[2,87,-18],[2,93,-20],[3,90,-126]].map(([stage,x,z],i)=>{
+  const boss=stage===3,unit=spirit(scene,boss?'regent':'shade',x,z)
+  const health=[98,98,134,134,680][i]
+  const label=nameplate(boss?'静寂の王　オルニス':stage===1?'宵の夜梟':'石橋の番梟',boss?'boss':'')
+  unit.actor.visible=false
+  return {...unit,boss,label,stage,health,home:unit.p.clone(),hp:health,wait:.82+i%2*.63,wind:0,attack:omen(scene,boss?3.27:1.98),index:i}
+ })
+ const seal=new T.Mesh(new T.PlaneGeometry(6,7),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:{value:0}},
+    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 v;uniform float t;
+      void main(){vec2 p=(v-.5)*vec2(1.,1.166);float a=atan(p.y,p.x)+t*.18,d=length(p);
+        float ring=1.-smoothstep(.002,.011,abs(d-.33));
+        ring+=step(.82,cos(a*18.))*(1.-smoothstep(.015,.04,abs(d-.29)));
+        ring+=1.-smoothstep(.001,.012,abs(dot(abs(p),vec2(1.5,1.))-.26));
+        float glint=pow(abs(sin(v.x*33.+sin(v.y*6.-t))),12.);
+        gl_FragColor=vec4(vec3(.28,.08,.52)+vec3(.69,.5,.6)*ring,.75+.12*glint+.2*ring);}`
+ }))
+ seal.position.set(90,7.5,-112.56);scene.add(seal)
+ let hp=100,skill=0,immune=0,delay=0,combo=0,since=10,line=-1,time=0,combat=false,area='',lost=0
+ let queued=0,queueWave=false
+ const east=()=>pos.x>51
+ const canTalk=()=>lumi.actor.visible&&lumi.p.distanceTo(pos)<4.1
+ function refresh(){
+   seal.visible=state.chapter<3
+   lumi.p.copy(start)
+   if(state.chapter>=4)lumi.p.set(91.4,4,-129)
+   lumi.actor.visible=!rehearsal&&(state.chapter===0||state.chapter>=4)
+   for(const e of enemies){
+     e.actor.visible=e.stage===(rehearsal?3:state.chapter)&&e.hp>0
+     if(!e.actor.visible){e.label.hidden=true;e.attack.mesh.visible=false;e.wind=0}
+   }
+   objective()
+ }
+ function objective(){
+   const live=enemies.filter(e=>e.actor.visible)
+   const target=live.sort((a,b)=>distance(pos,a.p)-distance(pos,b.p))[0]?.p
+   const goals=[
+     [start.x,start.z,'声をさらう王','ルミに話しかける'],
+     [target?.x,target?.z,'草原に落ちた影','夜梟を鎮める　'+(2-live.length)+' / 2'],
+     [target?.x,target?.z,'閉ざされた石橋','番梟を鎮める　'+(2-live.length)+' / 2'],
+     pos.z> -86?[90,-89,'海を渡る鐘の音','石橋を渡り、潮冠城へ']:[90,-126,'静寂の謁見室','オルニスを鎮める'],
+     [lumi.p.x,lumi.p.z,'最後のひとこと','ルミに声をかける'],
+     [0,28,'声をさらう王　完','西の群島へ　R で転移']
+   ]
+   state.destination=east()?goals[rehearsal?3:state.chapter]:null
+ }
+ function advance(){
+   state.chapter++
+   state.pin=null
+   hp=100
+   save()
+   refresh()
+   audio.chime([62,69,74,78,81],.125,.109)
+   hud.toast(['','左クリック / J で連撃　・　Q で星響き','橋の手前に、もう二つの影が見える','封印が解けた　・　石橋を渡ろう','声が戻った　・　ルミのもとへ','第一話　声をさらう王　完'][state.chapter],3800)
+   if(state.chapter===5){spells.nova(lumi.p);fx.burst(lumi.p.clone().add(V(0,2,0)),0xffce54,117)}
+ }
+ function close(){
+   line=-1;tale.hidden=true;$('hud').hidden=false;resetInput()
+ }
+ function talk(){
+   if(!canTalk())return false
+   const lines=state.chapter===0?prologue:state.chapter===4?epilogue:['ほら、あの夜の記録。開くと王さまとまた戦えるよ。']
+   if(line<0){
+    resetInput();hud.hideHint();$('hud').hidden=true;tale.hidden=false
+    face(Math.atan2(lumi.p.x-pos.x,lumi.p.z-pos.z))
+   }
+   if(++line===lines.length){
+    close()
+    if(state.chapter===5){
+      // A practice bout does not roll back the saved ending.
+      rehearsal=true
+      resetEnemies()
+      warp(5)
+      hud.toast('追憶　・　静寂の王')
+    }else advance()
+    return true
+   }
+   tale.querySelector('span').textContent=lines[line]
+   tale.querySelector('i').textContent=(line+1)+' / '+lines.length+'　　'+(state.chapter===5?'再戦する　E　／　戻る　Esc':'次へ　E　◇')
+   audio.chime([79,86+line],.072,.055)
+   return true
+ }
+ tale.onclick=talk
+ let rehearsal=false
+ function resetEnemies(){
+   hp=100;lost=skill=immune=delay=queued=0
+   for(const e of enemies){
+     e.p.copy(e.home);e.hp=e.health;e.wind=0;e.wait=.79+e.index%2*.58;e.attack.mesh.visible=false
+   }
+   refresh()
+ }
+ const projected=V()
+ function anchor(el,p,y){
+   projected.copy(p);projected.y+=y;projected.project(cam)
+   el.hidden=projected.z>1||projected.z<0||Math.abs(projected.x)>1.1||Math.abs(projected.y)>1.1
+   el.style.left=(50+projected.x*50)+'%'
+   el.style.top=(50-projected.y*50)+'%'
+ }
+ function number(p,n,big){
+    const el=document.createElement('div')
+    el.className='hit'+(big?' art':'')
+    el.textContent=n
+    anchor(el,p,1.68)
+    el.style.marginLeft=(Math.random()-.5)*68+'px'
+    duel.append(el)
+    setTimeout(()=>el.remove(),900)
+ }
+ function cast(wave){
+   if(!east()||line>=0||lost>0||pos.y<0||(wave&&skill>0))return
+   if(delay>0){queued=.21;queueWave=wave;return}
+   const targets=enemies.filter(e=>e.actor.visible&&(!e.boss||pos.z< -113.3)&&Math.abs(e.p.y-pos.y)<3.3)
+   targets.sort((a,b)=>distance(pos,a.p)-distance(pos,b.p))
+   let yaw=player.root.rotation.y
+   if(targets.length&&distance(pos,targets[0].p)<7.5){
+    const q=targets[0].p
+    yaw=Math.atan2(q.x-pos.x,q.z-pos.z);face(yaw)
+   }
+   if(since>.92)combo=0
+   const kind=wave?3:combo
+   queued=since=0
+   delay=[.32,.35,.5,.58][kind]
+   player.cast(time,kind)
+   if(wave){
+     skill=4.6;spells.nova(pos);fx.pulse(pos.clone().add(V(0,.55,0)),0x82f4ff,6.3)
+     audio.chime([62,69,76,81],.086,.11);immune=Math.max(immune,.35)
+   }else{
+     spells.cut(pos,yaw,kind)
+     combo=(combo+1)%3
+   }
+   audio.rustle(.12,780+kind*250,.275)
+   for(const e of targets){
+     const p=e.p,d=distance(p,pos)
+     const front=((p.x-pos.x)*sin(yaw)+(p.z-pos.z)*cos(yaw))
+     if(d>(wave?7:4.04)+(e.boss?.62:0)||(!wave&&front<d*.1&&d>1.67))continue
+     const dmg=[24,30,48,78][kind]
+     e.hp=Math.max(0,e.hp-dmg)
+     e.flash.value=.96
+     fx.burst(p.clone().add(V(0,1.36,0)),wave?0x67ffff:0xffeba9,e.hp?12:57)
+     number(p,dmg,kind>=2)
+     audio.chime([69+kind*3,76+kind*3],.046,.071)
+     if(!e.hp){
+       e.actor.visible=false;e.label.hidden=true;e.attack.mesh.visible=false
+       fx.pulse(p.clone().add(V(0,1,0)),0xffd763,2.2)
+     }
+   }
+   if(targets.length&&!enemies.some(e=>e.actor.visible)){
+     if(rehearsal){rehearsal=false;refresh();hud.toast('追憶を越えた');hp=100}
+     else advance()
+   }
+ }
+ function think(e,dt){
+    const p=e.p,d=distance(pos,p),zone=e.attack
+    const chasing=d<(e.boss?24:14)&&distance(pos,e.home)<19&&pos.y>0&&(e.boss?pos.z< -113.3:true)
+    const furious=e.boss&&e.hp<e.health*.48
+    if(chasing)combat=true
+    // Leave room for the player to turn and for the wings to clear the lens.
+    if(chasing&&d<(e.boss?3.47:2.04)){
+      const gap=(e.boss?3.47:2.04)-d,slide=Math.min(dt*6.4,gap)
+      const dx=(p.x-pos.x)/Math.max(.1,d), dz=(p.z-pos.z)/Math.max(.1,d)
+      p.x+=slide*dx
+      p.z+=slide*(d<.1?-1:dz)
+      if(e.boss){
+        p.x=T.MathUtils.clamp(p.x,83,97)
+        p.z=T.MathUtils.clamp(p.z,-132,-115.7)
+      }
+      p.y=ground(p.x,p.z)
+    }
+    if(!chasing||!e.wind){
+      const goal=chasing?pos:e.home
+      const gap=distance(p,goal),stand=chasing?e.boss?3.45:2.18:0
+      const step=Math.min(Math.max(0,gap-stand),dt*(furious?4.1:3.13))
+      if(step>0&&(!chasing||d>(e.boss?3.45:2.18))){
+         p.x+=(goal.x-p.x)*step/gap
+         p.z+=(goal.z-p.z)*step/gap
+         p.y=ground(p.x,p.z)
+      }
+      if(!chasing){zone.mesh.visible=false;e.wind=0;e.wait=Math.max(e.wait,.68)}
+      else if(d<(e.boss?13:5.3)&&(e.wait-=dt)<=0){
+        e.wind=1
+        zone.show(pos.x,pos.z)
+        audio.chime(e.boss?[44,51,56]:[53,60],.105,.097)
+      }
+    }else{
+      e.wind=Math.max(0,e.wind-dt/(furious?.83:1.23))
+      zone.progress.value=1-e.wind
+      if(e.wind===0){
+        e.wait=furious?.64:e.boss?1.14:1.67
+        zone.mesh.visible=false
+        const q=zone.mesh.position
+        spells.strike(q,zone.r)
+        audio.rustle(.23,286,.47)
+        if(immune<=0&&distance(pos,q)<zone.r&&pos.y-ground(pos.x,pos.z)<1.07){
+          hp=Math.max(0,hp-(e.boss?furious?37:29:16))
+          immune=.91
+          $('impact').animate([{opacity:1},{opacity:0}],480)
+          audio.chime([40,35],.153,.12)
+          if(!hp){lost=1.4;resetInput();hud.toast('風が途切れた……　直前の地点へ',2600)}
+        }
+      }
+    }
+    e.update(time,dt,pos,e.wind?1-e.wind:0)
+    e.label.hidden=e.boss?!chasing:d>23
+    if(!e.label.hidden&&!e.boss)anchor(e.label,p,e.size+e.puppet.position.y+.26)
+    e.label.querySelector('i').style.transform='scaleX('+e.hp/e.health+')'
+ }
+ function tick(t,dt,canCast){
+   time=t;spells.tick(dt);seal.material.uniforms.t.value=t
+   combat=false
+   duel.hidden=!east()
+   if(lost>0){
+    lost-=dt
+    if(lost<=0){
+     resetEnemies();warp(state.chapter>=3?5:4)
+    }
+    return
+   }
+   if(lumi.actor.visible)lumi.update(t,dt,pos)
+   if(lumi.actor.visible&&distance(pos,lumi.p)<19)anchor(friend,lumi.p,1.63)
+   else friend.hidden=true
+   skill=Math.max(0,skill-dt);immune-=dt;delay-=dt;since+=dt
+   if(queued>0&&canCast){queued-=dt;if(delay<=0)cast(queueWave)}
+   for(const e of enemies)if(e.actor.visible)think(e,dt)
+   objective()
+   if(state.chapter===3&&pos.z<=-86&&pos.y>=3.45&&!state.court&&Math.abs(pos.x-90)<22){state.court=true;save()}
+   const place=pos.z< -113?'静寂の謁見室':pos.z< -86?'潮冠城':pos.z< -38?'白潮の石橋':'春風の原'
+   if(east()&&pos.y>=3.45&&area!==place){
+     if((area||place!=='春風の原')&&place!=='静寂の謁見室')hud.area(place)
+     area=place
+   }
+   $('arts').hidden=!canCast
+   $('vitals').hidden=!combat&&hp===100
+   $('vitals').querySelector('b').textContent=hp+' / 100'
+   $('vitals').querySelector('i').style.transform='scaleX('+hp/100+')'
+   cooldown.hidden=skill===0
+   cooldown.textContent=skill.toFixed(1)
+ }
+ refresh()
+ return {cast,talk,close,tick,
+   get talking(){return line>=0},
+   get cue(){return canTalk()?state.chapter===5?'ルミと話す・再戦':'ルミと話す':''},
+   get battle(){return combat},
+   get boss(){return combat&&(state.chapter===3||rehearsal)},
+   get stats(){return {hp,skill,chapter:state.chapter,combat,lost,enemies:enemies.filter(e=>e.actor.visible).map(e=>[e.hp,e.p.x,e.p.z,e.wind])}}
+ }
+}

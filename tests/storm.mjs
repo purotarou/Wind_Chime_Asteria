@@ -1,0 +1,104 @@
+import assert from 'node:assert/strict'
+import {mkdir} from 'node:fs/promises'
+import {chromium} from 'playwright'
+import {createServer} from 'vite'
+await mkdir('checks',{recursive:true})
+const server=await createServer({server:{host:'127.0.0.1',port:5345},logLevel:'error'})
+await server.listen()
+const browser=await chromium.launch({channel:'chrome',headless:true})
+const page=await browser.newPage({viewport:{width:1440,height:810}})
+const errors=[]
+try{
+page.on('pageerror',e=>errors.push(e.stack))
+page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,590))})
+await page.goto(server.resolvedUrls.local[0])
+await page.waitForSelector('#veil',{state:'detached',timeout:15000})
+const K = Number(process.env.SLOW || 3); // timeout multiplier for slow CPU/GPU
+const S = () => page.evaluate(() => ({ ...test.game.story.stats, z: test.pos.z, x: test.pos.x, talk: test.game.story.talking }));
+const shot = (n) => page.screenshot({ path: `checks/storm-${n}.png` });
+const near = (s, r) => s.enemies.some(([hp, x, z]) => hp > 0 && Math.hypot(x - s.x, z - s.z) <= r);
+async function until(pred, ms, what) {
+  const t0 = Date.now(); let s;
+  while (Date.now() - t0 < ms * K) {
+    s = await S();
+    assert.ok(!s.lost && s.hp > 0, `Player lost/died while waiting for ${what}: ${JSON.stringify(s)}`);
+    if (pred(s)) return s;
+    await page.waitForTimeout(50);
+  }
+  await shot(`timeout-${what.replace(/\W+/g, '-')}`).catch(() => {});
+  throw new Error(`Timeout (${ms * K}ms) waiting for ${what}. Last state: ${JSON.stringify(s)}`);
+}
+async function run(zTarget, sprint = true) {
+  if (sprint) await page.keyboard.down('Shift');
+  await page.keyboard.down('w');
+  try { await until((s) => s.z <= zTarget, 17500, `reach z<=${zTarget}`); }
+  finally { await page.keyboard.up('w'); if (sprint) await page.keyboard.up('Shift'); }
+}
+async function talk(chapter, what) {
+  for (let i = 0; i < 4; i++) { await page.keyboard.press('e'); await page.waitForTimeout(200);if(i===0)await shot('lumi-'+chapter) }
+  const s = await until((s) => s.chapter === chapter && !s.talk, 10000, what);
+  assert.equal(s.chapter, chapter, `${what}: expected chapter ${chapter}, got ${s.chapter}`);
+}
+async function fight(chapter, tag, minFoes) {
+  await until((s) => s.enemies.filter((e) => e[0] > 0).length >= minFoes && near(s, 6), 5000, `${tag} foes approaching`);
+  await shot(`${tag}-1-before`);
+  let lastQ = 0, shots = 0;
+  const t0 = Date.now();
+  let evading=false
+  while (Date.now() - t0 < 10000 * K) {
+    const s = await S();
+    assert.ok(!s.lost && s.hp > 0, `${tag}: player lost/died mid-battle: ${JSON.stringify(s)}`);
+    if (s.chapter >= chapter)return s
+    const wind=s.enemies[0]?.[3]||0
+    if(tag==='boss'&&wind<.53&&wind>.23&&!evading){
+      await page.keyboard.press('Space')
+      evading=true
+    }
+    if(!wind)evading=false
+    if (Date.now() - lastQ > 4700 || !lastQ) { await page.keyboard.press('q'); lastQ = Date.now(); }
+    await page.keyboard.press('j');
+    if (++shots === 8||shots===2) await shot(`${tag}-2-during`);
+    await page.waitForTimeout(180);
+  }
+  await shot(`${tag}-timeout`).catch(() => {});
+  throw new Error(`${tag}: battle did not reach chapter ${chapter}. State: ${JSON.stringify(await S())}`);
+}
+
+let s = await S();
+assert.ok(Math.abs(s.z - 53) < 2 && Math.abs(s.x - 90) < 2, `Unexpected start position: ${JSON.stringify(s)}`);
+await shot('00-start');
+await talk(1, 'intro dialogue');
+await shot('01-chapter1');
+
+await run(33);
+await fight(2, 'battle1', 2);
+assert.equal((await S()).chapter, 2, 'chapter 2 after first battle');
+
+await run(-13);
+await fight(3, 'battle2', 2);
+assert.equal((await S()).chapter, 3, 'chapter 3 after second battle');
+
+await run(-35);await shot('bridge')
+await run(-90);await shot('square')
+await run(-120);
+s = await S();
+assert.ok(s.z <= -120, `Did not pass the stone gate at -113: ${JSON.stringify(s)}`);
+await shot('boss-0-arrived');
+await fight(4, 'boss', 1);
+assert.equal((await S()).chapter, 4, 'chapter 4 after boss');
+await shot('boss-3-defeated');
+
+await run(-128, false);
+await talk(5, 'ending dialogue');
+await shot('05-chapter5');
+
+await page.reload();
+await page.locator('#veil').waitFor({ state: 'detached', timeout: 60000 * K });
+await page.waitForFunction(() => typeof test !== 'undefined' && test.game?.story?.stats, null, { timeout: 30000 * K });
+s = await S();
+assert.equal(s.chapter, 5, `Chapter not persisted after reload: ${JSON.stringify(s)}`);
+await shot('06-after-reload');
+assert.deepEqual(errors,[])
+console.log('Story complete, two field battles, crossing, boss, ending and reload',s)
+} catch(err){await page.screenshot({path:'checks/storm-error.png'});console.log(await page.evaluate(()=>test.game.story.stats),errors.slice(0,3));throw err}
+finally{await browser.close();await server.close()}

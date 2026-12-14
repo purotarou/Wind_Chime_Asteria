@@ -20,6 +20,7 @@ try {
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForSelector('#veil', { state: 'detached', timeout: 15000 })
   // Use a user gesture to start audio in this fresh browser profile.
+  await page.keyboard.press('r')
   await page.keyboard.press('Shift')
   const result = await page
     .evaluate(async () => {

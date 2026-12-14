@@ -29,15 +29,27 @@ function toLocal(b, dx, dz) {
   return [x, z]
 }
 export function ground(x, z, altitude = -Infinity) {
-  let y = Math.max(-1.23, height(x, z))
+  let y = Math.max(-1.365, height(x, z))
+  if(onStone(x,z)&&(altitude>=3.45||altitude===-Infinity))return 4
   for (const [u, v] of bells) {
     const d = Math.hypot(x - u, z - v)
     if (d < 1.52) y = Math.max(y, height(u, v) + 0.37 * clamp((1.52 - d) * 3.3))
   }
   return deckHeight(x, z, altitude, y)
 }
-export function collide(pos) {
+function onStone(x,z){
+ return Math.abs(x-90)<=3.7&&z<=-38&&z>=-87||Math.abs(x-90)<=22&&z<=-86&&z>=-138
+}
+export function collide(pos,sealed=false) {
+  if(Math.abs(pos.x-90)<11.1&&pos.z< -112.23&&pos.z> -135.25&&pos.y>=3.45){
+    if(sealed||pos.y>13.1)pos.z=-112.23
+  }
   const pad = 0.21
+  if(pos.y<3.45&&pos.z< -85.9&&pos.z> -138.1&&Math.abs(pos.x-90)<22.1){
+   const x=pos.x-90,z=pos.z+112
+   if(Math.abs(x)-22>Math.abs(z)-26)pos.x=90+22.15*Math.sign(x)
+   else pos.z=-112+26.15*Math.sign(z)
+  }
   const radius = cliffRadius(pos.y)
   if (radius > 0) {
     const dx = pos.x - garden.x,
@@ -88,7 +100,7 @@ export function cameraCollision(start, dir, range) {
     const rr = b.r + 0.2
     const dot = x * dir.x + z * dir.z,
       den = dir.x ** 2 + dir.z ** 2
-    if (dot <= 0 || den < 0.0001) continue
+    if ((dot <= 0 && b.kind!== "house") || den < 0.0001) continue
     const disc = dot * dot - den * (x * x + z * z - rr * rr)
     if (disc < 0) continue
     let t = (dot - Math.sqrt(disc)) / den
@@ -117,7 +129,7 @@ export function followCamera(target, yaw, pitch, wanted, last, dt) {
     const d = r * cos(angle),
       x = target.x + dx * d,
       z = target.z + dz * d
-    const base = Math.max(0.17, deckHeight(x, z, target.y, height(x, z)) + 0.28)
+    const base = Math.max(0.17, ground(x,z,target.y) + 0.28)
     if (base > target.y + r * sin(angle))
       angle = Math.min(1.37, Math.asin(clamp((base - target.y) / r, -1, 1)))
   }
@@ -138,7 +150,7 @@ export function followCamera(target, yaw, pitch, wanted, last, dt) {
   const position = target.clone().addScaledVector(dir, range)
   position.y = Math.max(
     position.y,
-    deckHeight(position.x, position.z, target.y, height(position.x, position.z)) + 0.19,
+    ground(position.x,position.z,target.y)+0.19,
     0.15
   )
   return { position, range }

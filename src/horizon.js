@@ -76,7 +76,7 @@ export function horizon(scene, glsl) {
         diffuseColor.rgb*=.89+.14*veins+.07*step(.461,cuts);
         diffuseColor.rgb*=1.-.12*b*step(.57,veins+.12*cuts);
         diffuseColor.rgb+=vec3(.016,.038,.049)*b;
-        float closeRidge=1.-smoothstep(108.,146.,length(ridge.xz));
+        float closeRidge=1.-smoothstep(245.,278.,length(ridge.xz));
         float grass=closeRidge*smoothstep(.71,.87,slope+(cuts-.5)*.21);
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.092,.273,.208),vec3(.322,.548,.223),smoothstep(.39,.68,veins)),grass*.73);
         float line=smoothstep(30.,37.,ridge.y+3.16*(slope-.5)+6.6*(veins-.5)+3.73*(cuts-.5));
@@ -111,7 +111,7 @@ export function horizon(scene, glsl) {
         const jitter = R(-0.12, 0.12)
         if (!i) seam = jitter
         const d =
-          81 +
+          216 +
           layer * 35 +
           v * 31 +
           9 * sin(a * 5 + layer) +

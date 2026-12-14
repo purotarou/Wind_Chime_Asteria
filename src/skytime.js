@@ -147,7 +147,7 @@ export function heavens(scene, sun, ambient, windows) {
     lights.children.forEach((o) => (o.material.opacity = w * 0.89))
     lantern.intensity = w * 5.5
     scene.fog.color.copy(noon).lerp(blue, w)
-    scene.fog.density = 0.00915 + w * 0.0015
+    scene.fog.density = 0.0054 + w * 0.0011
     sun.intensity = 2.83 - w * 1.75
     sun.color.copy(daySun).lerp(nightSun, w)
     ambient.color.copy(C('#d4e7ff')).lerp(C('#7595ff'), w)

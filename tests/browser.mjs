@@ -78,8 +78,8 @@ try {
   await press('m')
   const atlas = await page.locator('#chart').boundingBox()
   await page.mouse.click(
-    atlas.x + (atlas.width * (74 - 43)) / 148,
-    atlas.y + (atlas.height * (78 + 24.6)) / 148
+    atlas.x + (atlas.width * (104 - 43)) / 260,
+    atlas.y + (atlas.height * (155 + 24.6)) / 260
   )
   assert.equal((await data()).pin[2], '白狐のハク')
   await press('m')

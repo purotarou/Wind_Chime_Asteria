@@ -140,6 +140,7 @@ export async function loadRyuka() {
   group.position.z = -0.04 * size
   return ({ root, body, head, legs, arms }) => {
     root.add(group)
+    const pitch=new T.Quaternion(), xAxis=V(1,0,0)
     const sides = legs.map(({ s, hip, knee, ankle }, i) => {
       const get = (n) => bone((s === 1 ? 'Left' : 'Right') + n)
       const { arm, fore, hand } = arms[i]
@@ -181,7 +182,13 @@ export async function loadRyuka() {
           wrist.rotation.set(-0.35, -0.06, 0.02)
           wrist.quaternion.premultiply(b).multiply(bi)
         }
+        // Remove pelvis yaw and roll in the leg chain, preserving the forward lean.
         thigh.quaternion.copy(hip.quaternion)
+        if(move>.001&&fly<.1&&swim<.1&&Math.abs(body.rotation.y)<.18){
+          const aligned=relax.copy(body.quaternion).invert()
+            .multiply(pitch.setFromAxisAngle(xAxis,body.rotation.x)).multiply(hip.quaternion)
+          thigh.quaternion.slerp(aligned,move)
+        }
         shin.quaternion.copy(knee.quaternion)
         foot.quaternion.copy(ankle.quaternion)
         locks.rotation.set(

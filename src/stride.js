@@ -57,7 +57,7 @@ export function footsteps(root, body, legs, blob) {
       if (touching && !leg.planted) step = true
       leg.planted = touching
       if (weight > 0.012) {
-        const stride = clamp(speed / (5.5 + speed * 1.2), 0.28, 0.52)
+        const stride = clamp(speed / (5.5 + speed * 1.2), 0.28, 0.53)
         const reach = -clamp(contact, -1.06, 1.09) * stride * move + 0.029 * s * (1 - move)
         const x = origin.x + dx * reach + dz * 0.102 * s,
           z = origin.z + dz * reach - dx * 0.102 * s

@@ -16,13 +16,13 @@ const surfaces = {
 }
 const samples = new Map()
 for (const [name, codes] of Object.entries({
-  brick: 'fff0ca b8a797 bcb7ac f7eac6 a58378',
-  shingles: 'e35d3e 218396 456898 da6041 bb4b3a',
+  brick: 'f3ead6 e2d2ae ffefd1 a49690 fff0ca b8a797 bcb7ac f7eac6 a58378',
+  shingles: '1e4db7 e35d3e 218396 456898 da6041 bb4b3a',
   cedar: '774138 92543d 915740 ae734b 734440 674344',
-  slate: '778792 938e96 69888a 8d929e 778293 818597 768b98 80858b 798896 8991a9 717e9a 737999',
-  brass: 'ffbb51 c08546 d19c51 ffcd64 f1b75a ffdd75',
+  slate: 'ded5bd ece0ca e2cfb3 e8dac4 778792 938e96 69888a 8d929e 778293 818597 768b98 80858b 798896 8991a9 717e9a 737999',
+  brass: 'f9bf57 e2b542 ffbb51 c08546 d19c51 ffcd64 f1b75a ffdd75',
   tree: '684550',
-  pane: '243c64',
+  pane: '33e0d0 83e5fb 5e9de7 243c64',
   lantern: 'fff1ad',
   plaster: 'fff0cb',
 }))

@@ -4,6 +4,7 @@ import { forest } from './space.js'
 import { tau, cos, sin } from './art.js'
 import { height, bells, motes, trail, clamp } from './land.js'
 const points = [
+  [90,-145,'潮冠城'],[90,66,'春風の原'],[120,26,'鏡の泉'],
   [-1, -65, '天環の聖堂'],
   [-34, -61, garden.name],
   [-49, -14, '桜守の丘'],
@@ -20,14 +21,14 @@ export function topography() {
   const ctx = cv.getContext('2d'),
     im = ctx.createImageData(n, n),
     data = im.data
-  const step = 148 / n
+  const step = 260 / n
   const mix = (a, b, k) => a + (b - a) * clamp(k)
   const row = new Float32Array(n)
   for (let j = 0; j < n; j++) {
     let last = 0
     for (let i = 0; i < n; i++) {
-      const x = i * step - 74,
-        z = j * step - 78,
+      const x = i * step - 104,
+        z = j * step - 155,
         h = height(x, z),
         s = trail(x, z)
       const p = (j * n + i) * 4,
@@ -90,7 +91,14 @@ export function topography() {
   ctx.putImageData(im, 0, 0)
   ctx.translate(n / 2, n / 2)
   ctx.scale(1 / step, 1 / step)
-  ctx.translate(0, 4)
+  ctx.translate(-26,25)
+  ctx.fillStyle='#eedcb9'
+  ctx.fillRect(86.5,-88,7,50)
+  ctx.fillRect(68,-138,44,52)
+  ctx.fillStyle='#375f84'
+  ctx.fillRect(69,-136,42,23)
+  ctx.fillStyle='#59bbc7'
+  ctx.beginPath();ctx.arc(82.6,-97,3.4,0,tau);ctx.fill()
   for (const { x, z, k, pink } of forest) {
     for (let i = 0; i < 3; i++) {
       ctx.fillStyle = pink ? '#d98e98' : '#438468'
@@ -178,7 +186,7 @@ export function topography() {
     ctx.stroke()
   }
   ctx.save()
-  ctx.translate(56, 51)
+  ctx.translate(138, 84)
   ctx.strokeStyle = '#ffedb2dd'
   ctx.font = 'bold 4px Georgia'
   ctx.textAlign = 'center'
@@ -209,14 +217,15 @@ export function topography() {
 }
 export function cartography(ctx, pos, yaw, state, full, chart) {
   const size = ctx.canvas.width,
-    k = full ? size / 148 : 6.1,
+    k = full ? size / 260 : 6.1,
     h = size / 2
   ctx.save()
   ctx.fillStyle = '#286284'
   ctx.fillRect(0, 0, size, size)
   ctx.translate(h, h)
   if (!full) ctx.translate(-pos.x * k, -(pos.z + 4) * k)
-  ctx.drawImage(chart, -74 * k, -74 * k, 148 * k, 148 * k)
+  else ctx.translate(-26*k,21*k)
+  ctx.drawImage(chart, -104 * k, -151 * k, 260 * k, 260 * k)
   const mark = (x, z, s, color, w = 23) => {
     ctx.save()
     ctx.translate(x * k, (z + 4) * k)
@@ -236,7 +245,7 @@ export function cartography(ctx, pos, yaw, state, full, chart) {
       ctx.translate(x * k, (z + 4) * k)
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
-      ctx.font = '600 26px "Hiragino Mincho ProN",serif'
+      ctx.font = '600 21px "Hiragino Mincho ProN",serif'
       ctx.lineWidth = 5
       ctx.strokeStyle = '#15375695'
       ctx.strokeText(name, 0, 0)
@@ -269,6 +278,11 @@ export function cartography(ctx, pos, yaw, state, full, chart) {
     }
     mark(x, z, lit ? '✧' : '◆', lit ? '#66fff6' : '#ffce4b', full ? 29 : 24)
   })
+  if(state.destination&&!state.pin){
+    const [tx,tz]=state.destination,dx=tx-pos.x,dz=tz-pos.z
+    const t=full?1:Math.min(1,20/Math.max(.1,Math.hypot(dx,dz)))
+    mark(pos.x+dx*t,pos.z+dz*t,'♢','#fff1a1',full?38:32)
+  }
   if (state.pin) {
     const [x, z] = state.pin,
       dx = x - pos.x,
@@ -315,6 +329,6 @@ export function mapPoint(x, z, state) {
   const dist = (p) => Math.hypot(p[0] - x, p[1] - z)
   const first = places.sort((a, b) => dist(a) - dist(b))[0]
   if (dist(first) < 4.2) return first
-  if (Math.hypot(x, z + 3) > 68) return null
+  if (Math.hypot(x-35, z +25) > 161) return null
   return [x, z, '地図の目印']
 }

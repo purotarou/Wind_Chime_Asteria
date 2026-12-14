@@ -10,6 +10,7 @@ import { meadow } from './grove.js'
 import { obstacles, ground, collide } from './space.js'
 import { temple } from './temple.js'
 import { play } from './play.js'
+import {palace} from './palace.js'
 import { hero } from './hero.js'
 import { loadRyuka } from './ryuka.js'
 const veil = document.getElementById('veil')
@@ -56,7 +57,7 @@ const world = temple(scene),
   pos = player.root.position
 pos.set(0, height(0, 28), 28)
 player.root.rotation.y = pi
-const garden = details(scene, land)
+const garden = details(scene, land), palaceTick=palace(scene)
 cloudShade(land.material)
 const game = play({ scene, cam, render, world, player })
 const weather = heavens(scene, light, ambient, world.windows)
@@ -70,6 +71,7 @@ function frame(now) {
   clock.value = t
   weather(t, dt, game.night, game.state.lit.length === 3, pos, game.sunset)
   garden(t)
+  palaceTick(t)
   spirit(game.film.time, dt, game.state.lit.length === 3)
   light.position.copy(pos).add(V(-27, 32 - amber.value * 22, -22 - amber.value * 8))
   light.target.position.copy(pos)

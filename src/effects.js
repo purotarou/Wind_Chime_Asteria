@@ -84,7 +84,7 @@ export function effects(scene) {
       wings.push(w)
     }
     ball(g, '#fffbee', 0, 0, 0, 0.085, 0.082, 0.32, 7).castShadow = false
-    gulls.push({ g, wings, a: R(0, tau), r: R(8, 29), y: R(13, 26) })
+    gulls.push({ g, wings, a: R(0, tau), r: R(8, 29), y: R(25, 38) })
   }
   const bursts = [],
     rings = []
@@ -163,6 +163,9 @@ export function effects(scene) {
     gulls.forEach(({ g, wings, a, r, y }, i) => {
       const th = a + t * 0.093
       g.position.set(sin(th) * r + ((i % 3) - 1) * 24, y + sin(th * 2) * 2, cos(th) * r - 20)
+      if(i%3===2){g.position.x+=66;g.position.z+=30}
+      g.position.y=Math.max(g.position.y,height(g.position.x,g.position.z)+9)
+      if(Math.hypot(g.position.x+31,g.position.z+48)<17)g.position.y=Math.max(36,g.position.y)
       g.rotation.y = th + pi / 2
       g.rotation.z = -0.19
       wings[0].rotation.z = 0.31 * sin(t * 4 + i)

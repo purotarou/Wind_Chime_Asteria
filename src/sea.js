@@ -118,7 +118,7 @@ void main(){
  vec2 p=wp.xz;
  vec3 view=normalize(cameraPosition-wp);
  float distanceFromEye=length(cameraPosition-wp);
- vec2 uv=(p+vec2(0.,4.))/148.*(400./401.)+.5;
+ vec2 uv=(p-vec2(42.,5.))/vec2(240.,180.)*vec2(600./601.,450./451.)+.5;
  float depth=8.*texture2D(seabed,uv).r-1.;
  float n=noise(p*.127+time*.05);
  float swell=sin(p.y*.96+time*1.26+n*6.)+sin(p.x*1.42-time+n*2.);

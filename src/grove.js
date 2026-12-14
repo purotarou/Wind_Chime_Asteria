@@ -69,11 +69,12 @@ export function meadow(scene) {
     leaves = []
   const blossom = flowerGeometry()
   const tiles = new Map()
-  for (let i = 0; i < 115000; i++) {
-    const x = R(-56, 55),
-      z = R(-63, 57),
+  for (let i = 0; i < 251000; i++) {
+    const x = i<115000?R(-56,55):R(55,146),
+      z = i<115000?R(-63,57):R(-50,82),
       h = height(x, z),
       s = trail(x, z)
+    if(z< -37.85&&Math.abs(x-90)<3.85)continue
     if (h < 1 || Math.abs(height(x + 0.4, z) - h) > 0.42 || Math.abs(height(x, z + 0.4) - h) > 0.45)
       continue
     if (s < R(0.69, 1.65)) {
@@ -213,7 +214,7 @@ export function meadow(scene) {
       (x > -10 && x < 19 && z > 2)
     )
       continue
-    tree(x, z, R(0.56, 1.25), rand() < 0.23)
+    tree(x, z, R(.86, 1.89), rand() < 0.23)
   }
   for (const args of [
     [-7.1, 24, 1.36, true],
@@ -224,6 +225,12 @@ export function meadow(scene) {
     [-12, 11, 0.91, false],
   ])
     tree(...args)
+  for(let j=0;j<96;j++){
+    const x=R(50,145),z=R(-48,80)
+    if(Math.abs(x-90)<14||trail(x,z)<5||height(x,z)<1.8||forest.some(o=>Math.hypot(o.x-x,o.z-z)<7))continue
+    tree(x,z,R(.86,2.03),j%9===0)
+  }
+  for(const t of [[79,48,1.82,false],[101,38,1.39,false],[71,19,2.1,true],[97,-30,1.58,false],[82,-34,1.22,true]])tree(...t)
   const timber = finishVillage(trees)
   const bark = timber.material.clone()
   bark.onBeforeCompile = timber.material.onBeforeCompile

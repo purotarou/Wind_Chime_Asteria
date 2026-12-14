@@ -98,13 +98,13 @@ export function temple(scene) {
   glow(scene, 0xffc335, ...hub.position.toArray(), 15)
   moving.push((t) => (sun.rotation.y = t))
   const outer = Array.from({ length: 4 }, () => group(scene))
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < 5; i++) {
     const a = i * 2.4,
-      d = R(83, 115),
+      d = R(175, 191),
       x = cos(a) * d,
       z = sin(a) * d,
-      y = R(14, 44),
-      k = R(1.9, 4.67)
+      y = R(48, 66),
+      k = R(4.35, 5.8)
     if (Math.abs(x) < 18 && z < 0) continue
     const isle = group(outer[Number(x > 0) + Number(z > 0) * 2], x, y, z)
     isle.scale.setScalar(k)
@@ -136,6 +136,7 @@ export function temple(scene) {
     }
   }
   for (const p of outer) {
+    if(!p.children.length)continue
     const distant = finishVillage(p)
     distant.castShadow = distant.receiveShadow = false
   }
