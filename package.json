@@ -9,6 +9,7 @@
     "format": "prettier --write src scripts tests tools index.html",
     "test": "node tests/browser.mjs",
     "test:storm":"node tests/storm.mjs",
+    "test:pages": "node tests/pages.mjs",
     "test:walk": "node tests/walk.mjs",
     "team": "node tools/team.mjs",
     "test:unit": "node --test tests/team.mjs tests/rig.mjs",

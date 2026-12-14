@@ -7,22 +7,28 @@ export const clock = { value: 0 }
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const hill = (x, z, a, b, w, d) => Math.exp(-(((x - a) / w) ** 2 + ((z - b) / d) ** 2))
 // The eastern valley joins the old archipelago via the southern wheat field.
-export function height(x,z){
- if(x<35)return oldLand(x,z)
- const dx=x-90
- const shore=Math.hypot(dx/57,(z-14)/73)
- const apron=clamp((1.06-shore)*6.5)
- const shelf=clamp((Math.abs(dx)-23+4*sin(.1*z)+2*sin(.26*x))*.18)
- const plain=4.8+1.36*sin(.092*z+.05*x)+.67*cos(.23*x-.12*z)+.18*sin(z*.47+x*.31)
- +12*hill(x,z,88,58,28,19)+5*hill(x,z,69,10,19,15)
- +shelf*(7+2.7*sin(z*.15+x*.12))
- -11*hill(x,z,111,3,10,17)-7*hill(x,z,115,19,8,13)
- const east=-6+(plain+6)*apron
- const link=3.3-((z-46-2*sin(x*.16))/5)**2
- let y=Math.max(east,x<60?oldLand(x,z):-6,x<78?link:-6)
- const t=clamp((z+48)/8)*clamp((-z-26)/6)*clamp((9-Math.abs(dx))*.25)
- if(z< -38&&Math.abs(dx)<3.9)y=Math.min(y,3.82)
- return y+(3.96-y)*t
+export function height(x, z) {
+  if (x < 35) return oldLand(x, z)
+  const dx = x - 90
+  const shore = Math.hypot(dx / 57, (z - 14) / 73)
+  const apron = clamp((1.06 - shore) * 6.5)
+  const shelf = clamp((Math.abs(dx) - 23 + 4 * sin(0.1 * z) + 2 * sin(0.26 * x)) * 0.18)
+  const plain =
+    4.8 +
+    1.36 * sin(0.092 * z + 0.05 * x) +
+    0.67 * cos(0.23 * x - 0.12 * z) +
+    0.18 * sin(z * 0.47 + x * 0.31) +
+    12 * hill(x, z, 88, 58, 28, 19) +
+    5 * hill(x, z, 69, 10, 19, 15) +
+    shelf * (7 + 2.7 * sin(z * 0.15 + x * 0.12)) -
+    11 * hill(x, z, 111, 3, 10, 17) -
+    7 * hill(x, z, 115, 19, 8, 13)
+  const east = -6 + (plain + 6) * apron
+  const link = 3.3 - ((z - 46 - 2 * sin(x * 0.16)) / 5) ** 2
+  let y = Math.max(east, x < 60 ? oldLand(x, z) : -6, x < 78 ? link : -6)
+  const t = clamp((z + 48) / 8) * clamp((-z - 26) / 6) * clamp((9 - Math.abs(dx)) * 0.25)
+  if (z < -38 && Math.abs(dx) < 3.9) y = Math.min(y, 3.82)
+  return y + (3.96 - y) * t
 }
 function oldLand(x, z) {
   const h =
@@ -50,7 +56,11 @@ export const pathX = (z) =>
     ? 5 + 5 * sin((28 - z) * 0.22 - 1.57) + 4 * Math.exp((-z * z) / 50)
     : 4.05 + sin(z * 0.35) * 1.8 + Math.max(z, -20) * 1.16 + Math.max(0, -z - 20) * 0.91
 export function trail(x, z) {
-  if(x>42)return Math.min(Math.abs(x-90-3.1*sin(z*.124)*clamp((z+37)/15)),Math.abs(z-46-2*sin(x*.16))+Math.max(0,x-90))
+  if (x > 42)
+    return Math.min(
+      Math.abs(x - 90 - 3.1 * sin(z * 0.124) * clamp((z + 37) / 15)),
+      Math.abs(z - 46 - 2 * sin(x * 0.16)) + Math.max(0, x - 90)
+    )
   const main = Math.abs(x - pathX(z)) * (z < 0 ? 0.68 : 0.9)
   return Math.min(
     main,
@@ -163,6 +173,16 @@ export function landscape(scene) {
         '#include <color_fragment>',
         `#include <color_fragment>
  vec2 uvL=vLand.xz;
+ if(vLand.x>52.){
+   vec3 slope=normalize(cross(dFdx(vLand),dFdy(vLand)));
+   float rockFace=1.-smoothstep(.52,.76,abs(slope.y));
+   vec2 seam=vec2(vLand.x*.68+vLand.z*.84+.23*vLand.y,vLand.y);
+   float fractures=noise(seam*vec2(.83,.14))+.11*noise(seam*vec2(1.72,.82));
+   float strata=noise(seam*vec2(.22,.83)+fractures*.43);
+   vec3 tint=mix(vec3(.29,.35,.46),vec3(.63,.59,.53),smoothstep(.31,.89,fractures));
+   tint*=.87+.17*step(.51,strata)+.07*step(.58,fractures);
+   diffuseColor.rgb=mix(diffuseColor.rgb,tint,.86*rockFace);
+ }
  diffuseColor.rgb*=.8+.21*noise(uvL*2.)+.11*noise(uvL*12.)+.08*step(.58,noise(uvL*5.));
  `
       )

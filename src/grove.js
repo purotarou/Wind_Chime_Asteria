@@ -70,11 +70,11 @@ export function meadow(scene) {
   const blossom = flowerGeometry()
   const tiles = new Map()
   for (let i = 0; i < 251000; i++) {
-    const x = i<115000?R(-56,55):R(55,146),
-      z = i<115000?R(-63,57):R(-50,82),
+    const x = i < 115000 ? R(-56, 55) : R(55, 146),
+      z = i < 115000 ? R(-63, 57) : R(-50, 82),
       h = height(x, z),
       s = trail(x, z)
-    if(z< -37.85&&Math.abs(x-90)<3.85)continue
+    if (z < -37.85 && Math.abs(x - 90) < 3.85) continue
     if (h < 1 || Math.abs(height(x + 0.4, z) - h) > 0.42 || Math.abs(height(x, z + 0.4) - h) > 0.45)
       continue
     if (s < R(0.69, 1.65)) {
@@ -214,7 +214,7 @@ export function meadow(scene) {
       (x > -10 && x < 19 && z > 2)
     )
       continue
-    tree(x, z, R(.86, 1.89), rand() < 0.23)
+    tree(x, z, R(0.86, 1.89), rand() < 0.23)
   }
   for (const args of [
     [-7.1, 24, 1.36, true],
@@ -225,12 +225,82 @@ export function meadow(scene) {
     [-12, 11, 0.91, false],
   ])
     tree(...args)
-  for(let j=0;j<96;j++){
-    const x=R(50,145),z=R(-48,80)
-    if(Math.abs(x-90)<14||trail(x,z)<5||height(x,z)<1.8||forest.some(o=>Math.hypot(o.x-x,o.z-z)<7))continue
-    tree(x,z,R(.86,2.03),j%9===0)
+  for (let j = 0; j < 96; j++) {
+    const x = R(50, 145),
+      z = R(-48, 80)
+    if (
+      Math.abs(x - 90) < 14 ||
+      trail(x, z) < 5 ||
+      height(x, z) < 1.8 ||
+      forest.some((o) => Math.hypot(o.x - x, o.z - z) < 7)
+    )
+      continue
+    tree(x, z, R(0.86, 2.03), j % 9 === 0)
   }
-  for(const t of [[79,48,1.82,false],[101,38,1.39,false],[71,19,2.1,true],[97,-30,1.58,false],[82,-34,1.22,true]])tree(...t)
+  for (const t of [
+    [79, 48, 1.82, false],
+    [101, 38, 1.39, false],
+    [71, 19, 2.1, true],
+    [97, -30, 1.58, false],
+    [82, -34, 1.22, true],
+  ])
+    tree(...t)
+  // Broken bands of pale stone and low foliage along the valley escarpment.
+  // Use a private seed so that editing the verge leaves western routes intact.
+  let localSeed = 8149
+  const scatter = () => (localSeed = (Math.imul(localSeed, 1664525) + 1013904223) >>> 0) / 4294967296
+  const ridge = group(scene)
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < 41; row++) {
+      const z = -32 + row * 2.41 + scatter()
+      let x = 90 + side * 18
+      for (let step = 0; step < 35; step++) {
+        if (height(x + side, z) - height(x, z) > 1.09) break
+        x += side * 0.4
+      }
+      const base = height(x, z),
+        rise = height(x + side * 3, z) - base
+      if (base < 0.92 || rise < 2.22 || trail(x, z) < 3) continue
+      const w = 1.08 + scatter() * 0.84
+      const h = rise * (0.72 + 0.36 * scatter())
+      const edge = rock(
+        ridge,
+        scatter() < 0.53 ? '#adb3bf' : '#99a4b8',
+        x + side * w * 0.66,
+        base + h * 0.22,
+        z,
+        w,
+        h * 0.83,
+        1.12 + scatter() * 1.14
+      )
+      edge.rotation.set(0.16 * scatter(), scatter() * 0.5, side * (0.24 * scatter() - 0.12))
+      block(x + side * w * 0.66, z, w * 0.79, h, base - 0.31)
+      for (let j = 0; j < 4; j++) {
+        const u = x - side * (1 + scatter() * 2.6),
+          v = z + scatter() * 2.6 - 1.3,
+          y = height(u, v)
+        if (y < 0.73 || trail(u, v) < 2.45) continue
+        const k = 0.25 + 0.58 * scatter()
+        rock(ridge, j % 2 ? '#abb0b6' : '#9ca5ad', u, y - 0.06, v, k, k * 0.65, k * 0.93).rotation.y =
+          j * 1.91
+        for (let a = 0; a < 3; a++) {
+          const q = u + scatter() - 0.5,
+            r = v + scatter() - 0.5
+          leaves.push([
+            q,
+            height(q, r) + k * 0.36,
+            r,
+            k * 0.7,
+            k * 0.52,
+            k * 0.68,
+            scatter() * tau,
+            C(['#438659', '#77ab38', '#88b938'][a]),
+          ])
+        }
+      }
+    }
+  }
+  if (ridge.children.length) finishVillage(ridge)
   const timber = finishVillage(trees)
   const bark = timber.material.clone()
   bark.onBeforeCompile = timber.material.onBeforeCompile

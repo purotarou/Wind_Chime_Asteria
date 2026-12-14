@@ -161,12 +161,15 @@ export function ui(action, hasRyuka) {
         el.onclick = () => action('warp', i - 1)
         $('warps').append(el)
       })
-      for(const [i,name] of [[4,'春風の原'],[5,'潮冠城前']]){
-       const b=document.createElement('button')
-       b.innerHTML=icon('compass')+name
-       b.disabled=i===5&&(!state.court||state.chapter<3)
-       b.onclick=()=>action('warp',i)
-       $('warps').append(b)
+      for (const [i, name] of [
+        [4, '春風の原'],
+        [5, '潮冠城前'],
+      ]) {
+        const b = document.createElement('button')
+        b.innerHTML = icon('compass') + name
+        b.disabled = i === 5 && (!state.court || state.chapter < 3)
+        b.onclick = () => action('warp', i)
+        $('warps').append(b)
       }
       const station = document.createElement('button')
       station.id = 'dock'
@@ -308,26 +311,38 @@ export function ui(action, hasRyuka) {
   }
   function update(pos, yaw, state, near, energy, air, glide, dist, cue, riding) {
     mapDraw(mini, pos, yaw, state, false)
-    const key = [state.lit.length, state.got.length, Math.round(dist), state.pin?.[2], audible()].join()
-    if (prev !== key || state.destination || prev==="story") {
+    const goal = state.pin ? null : state.destination
+    const metres = Math.round(goal ? Math.hypot(goal[0] - pos.x, goal[1] - pos.z) : dist)
+    const key = [
+      state.lit.length,
+      state.got.length,
+      metres,
+      state.pin?.[2],
+      goal?.[2],
+      goal?.[3],
+      audible(),
+    ].join()
+    if (prev !== key) {
       prev = key
       $('sound').innerHTML = icon(audible() ? 'sound' : 'mute')
       $('score').textContent = state.got.length
       const done = state.lit.length === 3
-      $('goal').textContent = state.pin ? state.pin[2] : done ? '星の歌が響く島' : '風の鐘を鳴らす'
-      $('detail').textContent = state.pin
-        ? '目印まで　' + Math.round(dist) + ' m'
-        : done
-          ? state.got.length === 18
-            ? 'すべての星が空に還った'
-            : '星のかけら　' + state.got.length + ' / 18'
-          : state.lit.length + ' / 3　・　最寄りの鐘まで ' + Math.round(dist) + ' m'
-    }
-    if(state.destination&&!state.pin){
-      prev='story'
-      const [x,z,label,description]=state.destination
-      $('goal').textContent=label
-      $('detail').textContent=description+'　・　'+Math.round(Math.hypot(x-pos.x,z-pos.z))+' m'
+      $('goal').textContent = goal
+        ? goal[2]
+        : state.pin
+          ? state.pin[2]
+          : done
+            ? '星の歌が響く島'
+            : '風の鐘を鳴らす'
+      $('detail').textContent = goal
+        ? goal[3] + '　・　' + metres + ' m'
+        : state.pin
+          ? '目印まで　' + Math.round(dist) + ' m'
+          : done
+            ? state.got.length === 18
+              ? 'すべての星が空に還った'
+              : '星のかけら　' + state.got.length + ' / 18'
+            : state.lit.length + ' / 3　・　最寄りの鐘まで ' + Math.round(dist) + ' m'
     }
     const j = air && !glide ? 'glide' : 'jump'
     if (j !== prevJump) {

@@ -1,5 +1,6 @@
 import { tau, sin, cos, group, rock, pole, ball, ring, sweep, loft, glow } from './art.js'
 import { height } from './land.js'
+import { singer } from './singers.js'
 import { finish } from './tailor.js'
 const snow = '#fff3db',
   gold = '#ffc857',
@@ -252,13 +253,15 @@ export function villagers(scene) {
     }
     finish(head)
     finish(body)
+    const animate = singer(root, index)
     const glint = glow(root, 0xffde6a, 0, 1.46, 0, 0.61)
     const mark = group(root, 0, 1.46, 0)
     ring(mark, gold, 0, 0, 0, 0.126, 0.013)
     star(mark, 0, 0, 0, 0.065)
     finish(mark)
     let face = 0
-    function update(t, dt, pos, active, done) {
+    function update(t, dt, pos, active, done, beat) {
+      animate(t, active, beat)
       const d = Math.hypot(pos.x - x, pos.z - z)
       const angle = active ? 0 : d < 7 ? Math.atan2(pos.x - x, pos.z - z) : 0.57 * sin(t * 0.72 + index)
       face += Math.atan2(sin(angle - face), cos(angle - face)) * (1 - Math.exp(-dt * 5))

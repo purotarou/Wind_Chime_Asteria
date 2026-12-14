@@ -32,7 +32,9 @@ export function melody(scene, cam, state, save, reset, hud, fx) {
     next = 0,
     phase = 'idle',
     hits = 0
+  let noteAt = -10
   const light = (i) => {
+    noteAt = time
     const b = btns[i]
     b.classList.remove('tone')
     void b.offsetWidth
@@ -109,7 +111,14 @@ export function melody(scene, cam, state, save, reset, hud, fx) {
     animals.forEach(({ root, update }, i) => {
       const d = root.position.distanceTo(pos)
       if (d < 2.93 && enabled) candidate = i
-      update(t, dt, pos, active && current === i, state.songs.includes(i))
+      update(
+        t,
+        dt,
+        pos,
+        active && current === i,
+        state.songs.includes(i),
+        active && current === i ? Math.sin(Math.PI * Math.min(1, (t - noteAt) / 0.34)) : 0
+      )
     })
     if (candidate !== near && !active) {
       near = candidate

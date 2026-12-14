@@ -1,0 +1,1 @@
+{"provider":"gemini","task":"Math check only, no tools. Game jump y=7.4t - 10t² metres; at impact need y>=1.07. Sim uses semi-implicit Euler dt<=.012s. What conservative interval of seconds before impact can one press jump? Boss tell lasts .83 or 1.23s, sampled by tests every .18s. Give a robust test strategy in 5 lines.","files":[]}

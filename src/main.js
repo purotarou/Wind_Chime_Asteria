@@ -10,14 +10,15 @@ import { meadow } from './grove.js'
 import { obstacles, ground, collide } from './space.js'
 import { temple } from './temple.js'
 import { play } from './play.js'
-import {palace} from './palace.js'
+import { palace } from './palace.js'
 import { hero } from './hero.js'
 import { loadRyuka } from './ryuka.js'
 const veil = document.getElementById('veil')
+const boot = window.asteriaBoot
+await boot.step(75, '描画環境を確認しています')
 const surface = document.createElement('canvas')
 if (!surface.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })) {
-  veil.innerHTML =
-    '<span>WebGL 2 を有効にしてください</span><p>ハードウェアアクセラレーションを有効にして、もう一度開いてください。</p>'
+  boot.fail('WebGL 2 を利用できません。ブラウザのハードウェアアクセラレーションを確認してください。')
   throw new Error('WebGL 2 unavailable')
 }
 const render = new T.WebGLRenderer({
@@ -43,26 +44,31 @@ light.shadow.camera.updateProjectionMatrix()
 scene.add(light, light.target, ambient)
 const budget = rendererSettings(render, cam, light)
 T.DefaultLoadingManager.onError = () => {
-  veil.innerHTML =
-    '<span>空の画像を読み込めませんでした</span><p>単体版 Asteria.html をもう一度開いてください。</p>'
+  boot.fail('空の画像を読み込めませんでした。')
 }
 const protagonist = loadRyuka().catch((error) => {
   console.warn('リュカを従来モデルで表示します。', error)
   return null
 })
+await boot.step(79, '海と大地を描いています')
 const { sky, ground: land, reflect } = landscape(scene)
+await boot.step(85, '草原と森を育てています')
 const world = temple(scene),
-  grassUpdate = meadow(scene),
-  player = hero(scene, await protagonist),
+  grassUpdate = meadow(scene)
+await boot.step(89, 'リュカを迎えています')
+const player = hero(scene, await protagonist),
   pos = player.root.position
 pos.set(0, height(0, 28), 28)
 player.root.rotation.y = pi
-const garden = details(scene, land), palaceTick=palace(scene)
+await boot.step(92, '潮冠城を築いています')
+const garden = details(scene, land),
+  palaceTick = palace(scene)
 cloudShade(land.material)
 const game = play({ scene, cam, render, world, player })
 const weather = heavens(scene, light, ambient, world.windows)
 const spirit = whale(scene),
   wind = breeze(scene)
+await boot.step(97, '光と風を整えています')
 let last = performance.now()
 function frame(now) {
   const dt = Math.max(0, Math.min(0.075, (now - last) * 0.001))
@@ -98,10 +104,7 @@ function frame(now) {
     game.stats.speed
   )
   game.draw()
-  if (veil.isConnected && veil.style.opacity !== '0' && sky.material.uniforms.map.value.image) {
-    veil.style.opacity = '0'
-    setTimeout(() => veil.remove(), 520)
-  }
+  if (veil.isConnected && sky.material.uniforms.map.value.image) boot.finish()
   requestAnimationFrame(frame)
 }
 if (import.meta.env.DEV)

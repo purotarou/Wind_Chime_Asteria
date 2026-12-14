@@ -1,0 +1,1 @@
+{"provider":"gemini","task":"Independently audit the enemy logic for real gameplay bugs, specifically combinations of entering water, leaving the arena, retreating past a doorway, dying then warping or replaying the fight. Suggest the top 3 specific minimal fixes. Under 1000 characters. No external research.","files":["src/storm.js","src/space.js"]}

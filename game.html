@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1b526e" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%2323546b'/%3E%3Cpath fill='%23ffde87' d='M32 3Q35 29 57 32Q35 35 32 61Q29 35 7 32Q29 29 32 3Z'/%3E%3C/svg%3E"
+    />
+    <title>風鈴のアステリア ｜ Asteria</title>
+
+    <style>
+      body {
+        margin: 0;
+        background: #133452;
+        overflow: hidden;
+      }
+      #veil {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        text-align: center;
+        background: radial-gradient(
+          ellipse at 52% 110%,
+          #cde0c6 0,
+          #428a96 26%,
+          #1c526d 52%,
+          #142c50 92%
+        );
+        color: #fff1cb;
+        transition: opacity 0.44s ease;
+        overflow: hidden;
+      }
+      #veil:before,
+      #veil:after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(1.6px 1.6px at 21% 36%, #fffbd4, transparent),
+          radial-gradient(2px 2px at 78% 84%, #d9ffff, transparent);
+        background-size: 149px 197px;
+        opacity: 0.55;
+        pointer-events: none;
+      }
+      #veil:after {
+        background-size: 266px 251px;
+        transform: rotate(19deg);
+        opacity: 0.33;
+      }
+      #veil .bootPanel {
+        position: relative;
+        z-index: 1;
+        width: min(82vw, 454px);
+        font:
+          normal 14px/1.5 'Hiragino Mincho ProN',
+          'Yu Mincho',
+          serif;
+      }
+      #veil .crest {
+        display: block;
+        margin: 0 auto 28px;
+        width: clamp(65px, 17vh, 124px);
+        height: auto;
+        overflow: visible;
+        filter: drop-shadow(0 0 20px #8ffaff88);
+      }
+      #veil .orbit {
+        transform-origin: center;
+        animation: orbit 19s linear infinite;
+      }
+      @keyframes orbit {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      #veil h1 {
+        margin: 0;
+        font:
+          500 clamp(22px, 5.6vw, 40px) / 1.4 'Hiragino Mincho ProN',
+          serif;
+        letter-spacing: 0.105em;
+        text-shadow: 0 3px 14px #12244080;
+      }
+      #veil small {
+        display: block;
+        margin: 7px 0 clamp(25px, 7vh, 66px);
+        font: 12px Georgia;
+        letter-spacing: 0.62em;
+        padding-left: 0.62em;
+      }
+      #veil .meter {
+        position: relative;
+        height: 4px;
+        background: #12284373;
+        border-radius: 4px;
+        box-shadow: 0 1px 0 #ebfafa61;
+      }
+      #veil .meter:before,
+      #veil .meter:after {
+        content: '';
+        width: 6px;
+        height: 6px;
+        position: absolute;
+        top: -2px;
+        border: 1px solid #ffecae;
+        transform: rotate(45deg);
+      }
+      #veil .meter:before {
+        left: -14px;
+      }
+      #veil .meter:after {
+        right: -14px;
+      }
+      #bootBar {
+        position: relative;
+        height: 100%;
+        width: 0;
+        background: linear-gradient(90deg, #91f1e7, #fff9cf);
+        box-shadow: 0 0 10px #9ef7ff;
+        transition: width 0.15s;
+      }
+      #bootBar:after {
+        position: absolute;
+        content: '✦';
+        font-size: 18px;
+        line-height: 1;
+        top: -7px;
+        right: -8px;
+        color: #fff6bd;
+      }
+      #veil .labels {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 15px;
+        text-align: left;
+        letter-spacing: 0.07em;
+        color: white;
+        text-shadow: 0 1px 4px #163449;
+      }
+      #bootPercent {
+        font: 22px Georgia;
+        font-variant-numeric: tabular-nums;
+      }
+      #veil button {
+        margin: 22px auto 0;
+        padding: 10px 25px;
+        background: #fff7da;
+        color: #194362;
+        border-radius: 20px;
+      }
+      #veil[aria-busy='false'] {
+        pointer-events: none;
+      }
+      @media (max-height: 450px) {
+        #veil .crest {
+          margin-bottom: 8px;
+        }
+        #veil small {
+          margin-bottom: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="veil" aria-busy="true">
+      <div class="bootPanel">
+        <svg
+          class="crest"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="#ffe2a4"
+          stroke-width="1.15"
+          aria-hidden="true"
+        >
+          <g class="orbit">
+            <circle cx="60" cy="60" r="51" stroke-dasharray="2 8.013" />
+            <path
+              d="M60 0 66 12 60 24 54 12Z M60 96 66 108 60 120 54 108Z M0 60 12 54 24 60 12 66Z M96 60 108 54 120 60 108 66Z"
+            />
+            <circle cx="60" cy="60" r="42" />
+          </g>
+          <path
+            d="M60 25C70 48 96 46 99 37Q96 61 71 62Q90 65 96 58Q90 78 67 75L60 94 53 75Q30 78 24 58Q30 65 49 62Q24 61 21 37C24 46 50 48 60 25Z"
+            fill="#b3fffa20"
+          />
+          <path d="M60 35Q63 58 83 60Q63 62 60 85Q57 62 37 60Q57 58 60 35Z" fill="#ffebbc" />
+        </svg>
+        <h1>風鈴のアステリア</h1>
+        <small>ASTERIA</small>
+        <div
+          class="meter"
+          role="progressbar"
+          aria-label="起動の進み具合"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="bootBar"></div>
+        </div>
+        <div class="labels">
+          <span id="bootStage" role="status">旅の準備をしています</span><span id="bootPercent">0%</span>
+        </div>
+        <button id="bootRetry" hidden>もう一度読み込む</button>
+        <noscript>プレイには JavaScript が必要です。</noscript>
+      </div>
+    </div>
+    <script>
+      ;(() => {
+        const veil = document.getElementById('veil'),
+          stage = document.getElementById('bootStage'),
+          bar = document.getElementById('bootBar'),
+          retry = document.getElementById('bootRetry')
+        let stopped = false,
+          last = -1,
+          timer
+        retry.onclick = () => location.reload()
+        function fail(message) {
+          if (stopped) return
+          stopped = true
+          clearTimeout(timer)
+          stage.textContent = message
+          retry.hidden = false
+        }
+        function set(p, message) {
+          if (stopped) return
+          clearTimeout(timer)
+          timer = setTimeout(
+            () => fail('読み込みに時間がかかっています。接続を確認してください。'),
+            60000
+          )
+          if (p < last) return
+          last = p
+          document.getElementById('bootPercent').textContent = p + '%'
+          bar.style.width = p + '%'
+          bar.parentElement.setAttribute('aria-valuenow', p)
+          stage.textContent = message
+        }
+        window.asteriaBoot = {
+          set,
+          fail,
+          async step(p, label) {
+            set(p, label)
+            await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)))
+          },
+          finish() {
+            if (stopped) return
+            set(100, '旅の準備ができました')
+            stopped = true
+            clearTimeout(timer)
+            veil.setAttribute('aria-busy', 'false')
+            setTimeout(() => {
+              veil.style.opacity = '0'
+              setTimeout(() => veil.remove(), 470)
+            }, 290)
+          },
+        }
+        window.addEventListener('error', () =>
+          fail('ゲームを開始できませんでした。ブラウザの設定をご確認ください。')
+        )
+        window.addEventListener('unhandledrejection', () =>
+          fail('起動中にエラーが発生しました。再読み込みしてください。')
+        )
+        set(1, 'ゲームを読み込んでいます')
+      })()
+    </script>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
