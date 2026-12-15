@@ -1,3 +1,4 @@
+import {terrace,radius,deck} from './passage.js'
 import { cliffRadius, garden, deckHeight } from './harbor.js'
 import { V, cos, sin } from './art.js'
 import { height, bells, clamp } from './land.js'
@@ -30,6 +31,7 @@ function toLocal(b, dx, dz) {
 }
 export function ground(x, z, altitude = -Infinity) {
   let y = Math.max(-1.365, height(x, z))
+  if((x-terrace[0])**2+(z-terrace[1])**2<=radius**2)y=deck
   if(onStone(x,z)&&(altitude>=3.45||altitude===-Infinity))return 4
   for (const [u, v] of bells) {
     const d = Math.hypot(x - u, z - v)
@@ -44,20 +46,28 @@ export function collide(pos,sealed=false) {
   if(Math.abs(pos.x-90)<11.1&&pos.z< -112.23&&pos.z> -135.25&&pos.y>=3.45){
     if(sealed||pos.y>13.1)pos.z=-112.23
   }
+  // The low rear rail stops a backwards step off the overlook, but can be jumped.
+  if(pos.y>=deck-.2&&pos.y<deck+.36){
+    const dx=pos.x-terrace[0],dz=pos.z-terrace[1],d=Math.hypot(dx,dz)
+    if(d>radius-.32&&d<radius+.48&&Math.abs(Math.atan2(dx,dz)+.75)<1.2){
+      pos.x=terrace[0]+dx*(radius-.32)/d
+      pos.z=terrace[1]+dz*(radius-.32)/d
+    }
+  }
   const pad = 0.21
   if(pos.y<3.45&&pos.z< -85.9&&pos.z> -138.1&&Math.abs(pos.x-90)<22.1){
    const x=pos.x-90,z=pos.z+112
    if(Math.abs(x)-22>Math.abs(z)-26)pos.x=90+22.15*Math.sign(x)
    else pos.z=-112+26.15*Math.sign(z)
   }
-  const radius = cliffRadius(pos.y)
-  if (radius > 0) {
+  const cliff = cliffRadius(pos.y)
+  if (cliff > 0) {
     const dx = pos.x - garden.x,
       dz = pos.z - garden.z
     const d = Math.hypot(dx, dz)
-    if (d < radius) {
-      pos.x = garden.x + (d === 0 ? 1 : dx / d) * radius
-      pos.z = garden.z + (d === 0 ? 0 : dz / d) * radius
+    if (d < cliff) {
+      pos.x = garden.x + (d === 0 ? 1 : dx / d) * cliff
+      pos.z = garden.z + (d === 0 ? 0 : dz / d) * cliff
     }
   }
   for (const b of obstacles) {

@@ -1,3 +1,4 @@
+import { pathDistance, terrace, radius } from './passage.js'
 import { tablet } from './device.js'
 import { cloudShade } from './daylight.js'
 import { bladeGeometry, flowerGeometry, foliageTexture } from './sprouts.js'
@@ -71,23 +72,35 @@ export function meadow(scene) {
     leaves = []
   const blossom = flowerGeometry()
   const tiles = new Map()
-  for (let i = 0; i < 335000; i++) {
-    const x = i < 115000 ? R(-56, 55) : i < 251000 ? R(55, 146) : i < 307000 ? R(-116, -56) : R(-56, 55),
+  for (let i = 0; i < 369000; i++) {
+    const x =
+        i >= 335000
+          ? R(-123, -101)
+          : i < 115000
+            ? R(-56, 55)
+            : i < 251000
+              ? R(55, 146)
+              : i < 307000
+                ? R(-116, -56)
+                : R(-56, 55),
       z =
-        i < 115000
-          ? R(-63, 57)
-          : i < 251000
-            ? R(-50, 82)
-            : i < 307000
-              ? R(-62, 76)
-              : i % 2
-                ? R(-82, -63)
-                : R(57, 89),
+        i >= 335000
+          ? R(-15, 95)
+          : i < 115000
+            ? R(-63, 57)
+            : i < 251000
+              ? R(-50, 82)
+              : i < 307000
+                ? R(-62, 76)
+                : i % 2
+                  ? R(-82, -63)
+                  : R(57, 89),
       h = height(x, z),
       s = trail(x, z)
     if (z < -37.85 && Math.abs(x - 90) < 3.85) continue
     if (h < 1 || Math.abs(height(x + 0.4, z) - h) > 0.42 || Math.abs(height(x, z + 0.4) - h) > 0.45)
       continue
+    if (Math.hypot(x - terrace[0], z - terrace[1]) < radius + 0.06) continue
     if (s < R(0.69, 1.65)) {
       if (rand() < 0.16)
         rock(
@@ -165,6 +178,7 @@ export function meadow(scene) {
   }
   districts(stones)
   function tree(x, z, k, pink) {
+    if (pathDistance(x, z) < 3.2 || (x < -97 && z > 73)) return
     for (const h of keepers)
       if (Math.hypot(x - h.x, z - h.z - 0.81) < 2.55) x = h.x + Math.sign(h.x - x || 1) * 3.75
     const y = height(x, z)
@@ -274,6 +288,15 @@ export function meadow(scene) {
       continue
     tree(x, z, R(0.92, 2.08), i % 11 === 0)
   }
+  for (const [x, z, k, pink] of [
+    [-107, 56, 1.44],
+    [-116, 45, 1.6],
+    [-108, 29, 1.5, true],
+    [-118, 18, 1.96],
+    [-105, 1, 1.17],
+    [-91, -11, 1.44, true],
+  ])
+    tree(x, z, k, !!pink)
   // Broken bands of pale stone and low foliage along the valley escarpment.
   // Use a private seed so that editing the verge leaves western routes intact.
   let localSeed = 8149

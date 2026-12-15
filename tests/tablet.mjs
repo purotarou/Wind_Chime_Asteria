@@ -116,10 +116,19 @@ try {
     test.set(3, 0.03, 5)
   })
   await measure('water')
-  await p.evaluate(() => test.game.warp(4))
+  await p.evaluate(() => test.game.warp(7))
   await p.tap('#context')
   for (let i = 0; i < 3; i++) await p.tap('#tale')
   await p.waitForFunction(() => test.game.state.chapter === 1)
+  for (let i = 0; i < 2; i++) {
+    await p.evaluate(async (i) => {
+      const { route, passes } = await import('/src/passage.js')
+      const [x, z] = route[passes[i]]
+      test.pos.set(x, test.ground(x, z), z)
+    }, i)
+    await p.waitForFunction((i) => test.game.state.passage === i + 1, i)
+  }
+  await p.evaluate(() => test.game.warp(4))
   await p.keyboard.down('w')
   await p.keyboard.down('Shift')
   await p.waitForFunction(() => test.pos.z < 33, null, { timeout: 14000 })

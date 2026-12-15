@@ -1,3 +1,5 @@
+import { cape, route, passes, gateNames, nextTurn, entering, passageOpen } from './passage.js'
+import { roadsigns } from './waymarks.js'
 import { frost } from './frost.js'
 import './storm.css'
 import { T, V, pi, sin, cos } from './art.js'
@@ -8,8 +10,8 @@ import * as audio from './sound.js'
 
 const prologue = [
   'あっ、聞こえる？　よかった。私、書記のルミ。朝からずっと、口をぱくぱくさせてたの。',
-  '海の向こうの王さまが、島じゅうの声を集めてる。風鈴も鳴らない静けさは、長い耳には退屈でね。',
-  'リュカ、草原の夜梟と橋を守る仔竜たちを鎮めて。私も、お城で王さまに返したい言葉があるんだ。',
+  '海の向こうに、金色の光が見える？　あの潮冠城の王さまが、みんなの声を集めているの。',
+  '城への風をつなごう。まずは左の道を北へ、潮風の峠を越えたら南の渡り道へ。二つの星門をくぐってね。',
 ]
 const epilogue = [
   '王さまね、最後にここに残った夜、私に「おやすみ」って言ったの。私は書き留めるのに夢中で……。',
@@ -20,7 +22,21 @@ const $ = (id) => document.getElementById(id)
 const distance = (p, q) => Math.hypot(p.x - q.x, p.z - q.z)
 const icon = (path) => '<svg viewBox="0 0 48 48" fill="currentColor"><path d="' + path + '"/></svg>'
 
-export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInput, warp, face, act }) {
+export function storm({
+  scene,
+  cam,
+  pos,
+  player,
+  fx,
+  state,
+  save,
+  hud,
+  resetInput,
+  warp,
+  face,
+  lookAhead,
+  act,
+}) {
   $('hud').insertAdjacentHTML(
     'beforeend',
     `
@@ -41,7 +57,8 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
     cold = $('frost').querySelector('em')
   for (const id of ['wave', 'slash', 'frost']) $(id).onclick = () => act(id)
   const spells = magic(scene),
-    lumi = spirit(scene, 'lumi', 91.43, 50.55)
+    lumi = spirit(scene, 'lumi', cape[0] + 2.55, cape[1] - 0.94)
+  const signs = roadsigns(scene, cam, state)
   const start = lumi.p.clone()
   function nameplate(name, css = '') {
     const el = document.createElement('div')
@@ -119,6 +136,7 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
   let queued = 0,
     queuedAction = false
   const east = () => pos.x > 51
+  const onCape = () => pos.x < -97 && pos.z > 68
   const canTalk = () => lumi.actor.visible && lumi.p.distanceTo(pos) < 4.1
   function refresh() {
     seal.visible = state.chapter < 3
@@ -126,7 +144,7 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
     if (state.chapter >= 4) lumi.p.set(91.4, 4, -129)
     lumi.actor.visible = !rehearsal && (state.chapter === 0 || state.chapter >= 4)
     for (const e of enemies) {
-      e.actor.visible = e.stage === (rehearsal ? 3 : state.chapter) && e.hp > 0
+      e.actor.visible = passageOpen(state) && e.stage === (rehearsal ? 3 : state.chapter) && e.hp > 0
       if (!e.actor.visible) {
         e.label.hidden = true
         e.attack.mesh.visible = false
@@ -136,10 +154,25 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
     objective()
   }
   function objective() {
+    if (entering(state)) {
+      const n = nextTurn(pos, state.passage),
+        [x, z] = route[n]
+      state.destination = [
+        x,
+        z,
+        gateNames[state.passage] + 'へ',
+        n === passes[state.passage] ? '星門をくぐる' : '金の道標をたどる',
+      ]
+      return
+    }
+    if (state.chapter === 1 && pos.z > 40 && pos.x > 50 && pos.x < 84) {
+      state.destination = [90, 53, '春風の原へ', '東の丘を越える']
+      return
+    }
     const live = enemies.filter((e) => e.actor.visible)
     const target = live.sort((a, b) => distance(pos, a.p) - distance(pos, b.p))[0]?.p
     const goals = [
-      [start.x, start.z, '声をさらう王', 'ルミに話しかける'],
+      [start.x, start.z, '潮冠城への旅', canTalk() ? 'ルミに話しかける' : '暁の岬のルミへ'],
       [target?.x, target?.z, '草原に落ちた影', '夜梟を鎮める　' + (2 - live.length) + ' / 2'],
       [target?.x, target?.z, '閉ざされた石橋', '番梟と仔竜を鎮める　' + (2 - live.length) + ' / 2'],
       pos.z > -86
@@ -150,7 +183,7 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
       [lumi.p.x, lumi.p.z, '最後のひとこと', 'ルミに声をかける'],
       [0, 28, '声をさらう王　完', touch ? '地図から風待ちの原へ' : '西の草原へ　R で転移'],
     ]
-    state.destination = east() ? goals[rehearsal ? 3 : state.chapter] : null
+    state.destination = state.chapter === 0 || east() ? goals[rehearsal ? 3 : state.chapter] : null
   }
   function advance() {
     state.chapter++
@@ -162,7 +195,7 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
     hud.toast(
       [
         '',
-        touch ? '羽根で連撃　・　星で星響き　・　雪印で氷花' : 'J で連撃　・　Q で星響き　・　X で氷花',
+        '北の峠へ　・　' + (touch ? '風のボタンで道案内' : 'E で次の道標を向く'),
         '橋の手前に、もう二つの影が見える',
         '封印が解けた　・　石橋を渡ろう',
         '声が戻った　・　ルミのもとへ',
@@ -206,7 +239,10 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
         resetEnemies()
         warp(5)
         hud.toast('追憶　・　静寂の王')
-      } else advance()
+      } else {
+        advance()
+        if (entering(state)) lookAhead(state.destination)
+      }
       return true
     }
     tale.querySelector('span').textContent = lines[line]
@@ -275,7 +311,7 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
     const freeze = action === 'frost',
       wave = action === 'wave'
     if (
-      !east() ||
+      (!east() && !onCape()) ||
       line >= 0 ||
       lost > 0 ||
       pos.y < 0 ||
@@ -449,7 +485,26 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
     ice.tick(dt)
     seal.material.uniforms.t.value = t
     combat = false
-    duel.hidden = !east()
+    duel.hidden = !east() && !onCape()
+    if (entering(state)) {
+      const [x, z] = route[passes[state.passage]]
+      if (Math.hypot(pos.x - x, pos.z - z) < 4.6 && Math.abs(pos.y - ground(x, z)) < 3.5) {
+        const name = gateNames[state.passage++]
+        state.pin = null
+        refresh()
+        save()
+        hud.area(name)
+        hud.toast(
+          passageOpen(state)
+            ? '城への風が戻った　・　東の丘の夜梟を鎮めよう'
+            : '北の星門が灯った　・　次は南の渡り道へ',
+          3600
+        )
+        audio.chime([72, 79, 84, 88, 91], 0.1, 0.1)
+        fx.burst(V(x, ground(x, z) + 1.4, z), 0xffe48a, 49)
+      }
+    }
+    signs.update(t, pos)
     if (lost > 0) {
       lost -= dt
       if (lost <= 0) {
@@ -489,7 +544,7 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
         : pos.z <= -38 && Math.abs(pos.x - 90) <= 3.7
           ? '白潮の石橋'
           : '春風の原'
-    if (east() && pos.y >= 3.45 && area !== place) {
+    if (east() && !entering(state) && pos.y >= 3.45 && area !== place) {
       if ((area || place !== '春風の原') && place !== '静寂の謁見室') hud.area(place)
       area = place
     }
@@ -505,6 +560,7 @@ export function storm({ scene, cam, pos, player, fx, state, save, hud, resetInpu
   }
   refresh()
   return {
+    landmark: () => signs.label(pos),
     cast,
     talk,
     close,

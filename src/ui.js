@@ -54,7 +54,7 @@ const controls = [
   ['F', '生き物の歌を聴く'],
   ['T', '時刻を切り替える'],
   ['H / Esc', '旅の手帳・閉じる'],
-  ['R', '風待ちの原に戻る'],
+  ['R', '通過地点／風待ちの原に戻る'],
 ]
 export function ui(action, hasRyuka) {
   const atlas = topography()
@@ -143,7 +143,7 @@ export function ui(action, hasRyuka) {
       }
       ;['風待ちの原', ...bells.map((b) => b[2])].forEach((name, i) => {
         const el = document.createElement('button')
-        el.disabled = i > 0 && !state.lit.includes(i - 1)
+        el.disabled = state.passage < 2 || (i > 0 && !state.lit.includes(i - 1))
         el.innerHTML = icon(el.disabled ? 'pin' : i === 0 ? 'home' : 'bell') + name
         el.onclick = () => action('warp', i - 1)
         $('warps').append(el)
@@ -152,10 +152,15 @@ export function ui(action, hasRyuka) {
         [4, '春風の原'],
         [5, '潮冠城前'],
         [6, state.wings ? '桜の船着場' : '翼を探す・桜の船着場'],
+        [7, '暁の岬'],
+        [8, '潮風の峠'],
       ]) {
         const b = document.createElement('button')
         b.innerHTML = icon('compass') + name
-        b.disabled = i === 5 && (!state.court || state.chapter < 3)
+        b.disabled =
+          ((i === 4 || i === 6) && state.passage < 2) ||
+          (i === 8 && !state.passage) ||
+          (i === 5 && (!state.court || state.chapter < 3))
         b.onclick = () => action('warp', i)
         $('warps').append(b)
       }
@@ -168,7 +173,7 @@ export function ui(action, hasRyuka) {
       sky.id = 'garden'
       sky.innerHTML =
         icon(state.garden ? 'wind' : 'pin') + garden.name + (state.garden ? '' : '（船で開放）')
-      sky.disabled = !state.garden
+      sky.disabled = !state.garden || state.passage < 2
       sky.onclick = () => action('warp', 3)
       $('warps').append(sky)
       if (state.lit.length === 3 && state.wings) {
@@ -193,7 +198,7 @@ export function ui(action, hasRyuka) {
  ${stories.map(([title, story], i) => '<div class="memory ' + (state.lit.includes(i) ? 'read' : '') + '">' + icon('bell') + '<div><b>' + title + '</b><p>' + (state.lit.includes(i) ? story : ['高台を下り、朱色の風車のふもとへ。', '浅瀬の向こう、桜に囲まれた石の門へ。', '北の大きな天球儀を目印に、聖堂の庭へ。'][i]) + '</p></div></div>').join('')}
  <div class="memory ${state.garden ? 'read' : ''}">${icon('wind')}<div><b>雲の音庭</b><p>${state.harmony ? '風の合奏を奏でると、海の向こうから琥珀色の夕映えが戻ってきた。時刻を変えて、もう一度見に行こう。' : state.garden ? '風に触れると、八本の弦が鳴った。島の歌を三つ覚えたら、もう一度弾いてみよう。' : '桜守の丘の石門をくぐり、北の桟橋から飛行船に乗ろう。'}</p></div></div>
  <p class="record">✦　星　${state.got.length} / 18　 ♫　${state.songs.length} / 3　 ${state.lit.length === 3 ? '滑空競技　' + state.best + ' pt' : '風の鐘　' + state.lit.length + ' / 3'}</p></div>
- <div class="chapter" hidden><p>春風の原でルミと話し、潮冠城へ。画面をクリックして視点操作、Escで解除。左クリックか J で風の連撃、Q で周囲に旋風を放ちます。X の氷花は離れた敵の足元に氷の結晶を咲かせ、小さな敵の攻撃を止めます。青く光る間に風の技を当てると砕氷が発動します。敵が赤い予兆を見せたら範囲の外へ走りましょう。M の地図から春風の原に戻れます。</p><p>桜の船着場から飛行船で雲の音庭へ渡り、宝箱から天青の翼を手に入れましょう。鐘のそばで E を押すと、上昇気流が生まれます。気流の中で跳び、上空でもう一度ジャンプすると滑空できます。道に迷ったら E で風の精スズを呼びましょう。翼を手に入れて三つの鐘を鳴らすと、地図から滑空競技に挑戦できます。</p>
+ <div class="chapter" hidden><p>暁の岬でルミと話し、北の峠と南の渡り道の星門を順にくぐって潮冠城へ。E で次の道標を向きます。画面をクリックして視点操作、Escで解除。左クリックか J で風の連撃、Q で周囲に旋風を放ちます。X の氷花は離れた敵の足元に氷の結晶を咲かせ、小さな敵の攻撃を止めます。青く光る間に風の技を当てると砕氷が発動します。敵が赤い予兆を見せたら範囲の外へ走りましょう。M の地図から春風の原に戻れます。</p><p>桜の船着場から飛行船で雲の音庭へ渡り、宝箱から天青の翼を手に入れましょう。鐘のそばで E を押すと、上昇気流が生まれます。気流の中で跳び、上空でもう一度ジャンプすると滑空できます。道に迷ったら E で風の精スズを呼びましょう。翼を手に入れて三つの鐘を鳴らすと、地図から滑空競技に挑戦できます。</p>
  <div class="keys">${controls.map(([key, d]) => '<div><kbd>' + key + '</kbd>' + d + '</div>').join('')}</div>
  <p>深い水で E を押すと「星波のエイ」を呼べます。エイの背からジャンプすると、海上からでも滑空できます。タッチ操作は左側で移動、右側で視点変更。進行はこのブラウザに自動保存されます。</p></div>
  <div class="chapter prefs" hidden>

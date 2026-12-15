@@ -17,6 +17,11 @@ try {
     if (m.type() === 'error') errors.push(m.text())
     if (m.type() === 'log' || m.type() === 'error') console.log(m.text().slice(-1200))
   })
+  // Existing journeys must retain immediate access to western travel.
+  await page.addInitScript(() => {
+    const key = 'asteria:journey:1'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ chapter: 1 }))
+  })
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForSelector('#veil', { state: 'detached', timeout: 15000 })
   // Use a user gesture to start audio in this fresh browser profile.

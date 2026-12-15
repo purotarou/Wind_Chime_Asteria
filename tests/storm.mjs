@@ -1,3 +1,4 @@
+import { cape, route, passes } from '../src/passage.js'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright'
@@ -122,12 +123,55 @@ try {
 
   let s = await S()
   assert.ok(
-    Math.abs(s.z - 53) < 2 && Math.abs(s.x - 90) < 2,
+    Math.hypot(s.x - cape[0], s.z - cape[1]) < 0.1,
     `Unexpected start position: ${JSON.stringify(s)}`
   )
   await shot('00-start')
   await talk(1, 'intro dialogue')
   await shot('01-chapter1')
+  async function road(points) {
+    await page.evaluate(async (points) => {
+      const { pos, game } = test
+      const key = (code, on) =>
+        window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true }))
+      key('ShiftLeft', true)
+      for (const [x, z] of points) {
+        const deadline = performance.now() + 15000
+        const steer = () => {
+          const v = game.targetView,
+            delta = Math.atan2(pos.x - x, pos.z - z) - v.yaw
+          v.yaw += Math.atan2(Math.sin(delta), Math.cos(delta))
+          v.pitch = 0.21
+        }
+        steer()
+        await new Promise((r) => setTimeout(r, 175))
+        key('KeyW', true)
+        while (Math.hypot(pos.x - x, pos.z - z) > 1.4) {
+          steer()
+          await new Promise((r) => requestAnimationFrame(r))
+          if (performance.now() > deadline)
+            throw Error('Blocked en route to ' + [x, z] + ' at ' + pos.toArray())
+        }
+        key('KeyW', false)
+      }
+      key('ShiftLeft', false)
+    }, points)
+  }
+  await page.evaluate(() => test.game.warp(4))
+  assert.equal((await S()).x, cape[0])
+  await road(route.slice(1, passes[0] + 1))
+  assert.equal(await page.evaluate(() => test.game.state.passage), 1)
+  await shot('pass')
+  await page.reload()
+  await page.waitForSelector('#veil', { state: 'detached', timeout: 20000 })
+  assert.equal((await S()).x, route[passes[0]][0])
+  await page.keyboard.press('r')
+  assert.equal((await S()).x, route[passes[0]][0])
+  await road(route.slice(passes[0] + 1, 24))
+  assert.equal(await page.evaluate(() => test.game.state.passage), 2)
+  console.log('Cape → north gate → resume → southern crossing → eastern field passed')
+  await page.evaluate(() => test.set(0, 0.105, 5.2))
+  await page.waitForTimeout(900)
 
   await run(33)
   await fight(2, 'battle1', 2)

@@ -1,3 +1,11 @@
+#castleHint {
+ position:absolute; transform:translate(-50%,-100%); pointer-events:none;
+ display:grid; justify-items:center; gap:6px; font:600 clamp(13px,1.15vw,18px) "Hiragino Mincho ProN",serif;
+ color:#fffde4; text-shadow:0 1px 4px #163763,0 0 4px #182e57; letter-spacing:.24em;
+}
+#castleHint span{padding:3px 1.1em 4px 1.34em;background:linear-gradient(90deg,transparent,#21426f91 22% 78%,transparent)}
+#castleHint i {width:10px;height:10px;transform:rotate(45deg);background:#ffde70;border:2px solid #ffffe8;box-shadow:0 0 9px #ffac39,0 0 2px #643e29}
+#castleHint[hidden]{display:none}
 :root {
   --ivory: #fffceb;
   --gold: #ffe89d;

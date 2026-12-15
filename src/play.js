@@ -1,3 +1,4 @@
+import { cape, route, passes, openingView, resumeAt, entering, passageOpen } from './passage.js'
 import { skyChest } from './skyward.js'
 import { storm } from './storm.js'
 import { skate } from './skate.js'
@@ -26,6 +27,8 @@ function read() {
   return {
     chapter: Number.isInteger(s?.chapter) && s.chapter >= 0 && s.chapter <= 5 ? s.chapter : 0,
     court: !!s?.court,
+    // A save from before the coast road already started at the eastern field.
+    passage: s?.chapter >= 2 ? 2 : s?.chapter === 1 ? ([0, 1].includes(s.passage) ? s.passage : 2) : 0,
     songs: valid(s?.songs, 3),
     garden: !!s?.garden,
     wings: s?.wings === true,
@@ -61,9 +64,14 @@ export function play({ scene, cam, render, world, player }) {
           : [90, -36]
         : state.chapter === 2
           ? [90, 4]
-          : [90, 53]
+          : passageOpen(state)
+            ? [90, 53]
+            : resumeAt(state)
   pos.set(start[0], ground(...start), start[1])
   Object.assign(view, { yaw: 0, zoom: 5.2, pitch: state.chapter >= 4 ? 0.19 : 0.105 })
+  if (start === cape) Object.assign(view, openingView)
+  if (entering(state) && state.passage === 1) view.yaw = -2.25
+  player.root.rotation.y = pi + view.yaw
   Object.assign(targetView, view)
   let energy = 1,
     vy = 0,
@@ -89,7 +97,7 @@ export function play({ scene, cam, render, world, player }) {
     saved = true
   let jumpQueue = 0,
     coyote = 0.1,
-    turn = pi,
+    turn = player.root.rotation.y,
     camRange = view.zoom,
     camY = pos.y,
     touchId = null,
@@ -140,6 +148,11 @@ export function play({ scene, cam, render, world, player }) {
     hud,
     resetInput,
     warp,
+    lookAhead([x, z]) {
+      const a = Math.atan2(pos.x - x, pos.z - z) - targetView.yaw
+      targetView.yaw += Math.atan2(sin(a), cos(a))
+      targetView.pitch = 0.24
+    },
     face(a) {
       turn = a
       player.root.rotation.y = a
@@ -384,6 +397,9 @@ export function play({ scene, cam, render, world, player }) {
     fx.burst(pos, 0x9ceeff, 18)
   }
   function warp(i) {
+    if (!passageOpen(state) && i === -1) i = state.passage ? 8 : 7
+    if (i === 8 && !state.passage) return
+    if (!passageOpen(state) && i !== 7 && i !== 8) return
     riding = false
     if (i === 6) {
       action('close')
@@ -398,11 +414,15 @@ export function play({ scene, cam, render, world, player }) {
       return
     }
     const [x, z, name] =
-      i === 4
-        ? [90, 53, '春風の原']
-        : i === 5 && state.chapter >= 3
-          ? [90, -90, '潮冠城']
-          : bells[i] || [0, 28, '風待ちの原']
+      i === 8
+        ? [...route[passes[0]], '潮風の峠']
+        : i === 7
+          ? [...cape, '暁の岬']
+          : i === 4
+            ? [90, 53, '春風の原']
+            : i === 5 && state.chapter >= 3
+              ? [90, -90, '潮冠城']
+              : bells[i] || [0, 28, '風待ちの原']
     const a = i === -1 || i >= 4 ? z : z + 1.86
     state.pin = null
     pos.set(x, ground(x, a), a)
@@ -412,9 +432,17 @@ export function play({ scene, cam, render, world, player }) {
     air = glide = false
     camY = pos.y
     energy = 1
-    turn = pi
-    player.root.rotation.y = turn
-    Object.assign(view, i >= 4 ? { yaw: 0, pitch: 0.105, zoom: 5.2 } : defaultView)
+    Object.assign(
+      view,
+      i === 8
+        ? { yaw: -2.16, pitch: 0.18, zoom: 5.2 }
+        : i === 7
+          ? openingView
+          : i >= 4
+            ? { yaw: 0, pitch: 0.105, zoom: 5.2 }
+            : defaultView
+    )
+    turn = player.root.rotation.y = pi + view.yaw
     Object.assign(targetView, view)
     action('close')
     hud.area(name)
@@ -1027,6 +1055,7 @@ export function play({ scene, cam, render, world, player }) {
       dt
     )
     cam.updateProjectionMatrix()
+    story.landmark()
     return time
   }
   sync()

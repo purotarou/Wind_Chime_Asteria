@@ -15,13 +15,18 @@ function watch(page) {
     if (m.type() === 'error') errors.push(m.text().slice(0, 1200))
   })
 }
-try {
+async function checkDesktop() {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
   watch(page)
   const wait = (n) => page.waitForTimeout(n)
   const press = (k) => page.keyboard.press(k)
   const ready = () => page.waitForSelector('#veil', { state: 'detached', timeout: 15000 })
   const data = () => page.evaluate(() => test.game.state)
+  // Existing journeys must retain immediate access to western travel.
+  await page.addInitScript(() => {
+    const key = 'asteria:journey:1'
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ chapter: 1 }))
+  })
   await page.goto(url)
   await ready()
   const bodyVisible = () =>
@@ -329,6 +334,9 @@ try {
   assert.ok(await page.evaluate(() => test.pos.y < 10 && test.pos.z < -18))
   console.log('Airship, garden landing, harp, score recording, replay and return passed')
   await page.close()
+}
+try {
+  if (!process.argv.includes('--touch-only')) await checkDesktop()
   const touch = await browser.newPage({
     viewport: { width: 844, height: 390 },
     hasTouch: true,
@@ -349,11 +357,20 @@ try {
       type,
       touchPoints: points.map(([x, y], id) => ({ x, y, id })),
     })
-  const before = await touch.locator('#detail').textContent()
+  const distanceToLumi = () =>
+    Number(document.querySelector('#detail').textContent.match(/(\d+)\s*m/)?.[1])
+  assert.equal(await touch.evaluate(distanceToLumi), 3)
   await moveTouch('touchStart', [[190, 280]])
   await moveTouch('touchMove', [[190, 218]])
-  await touch.waitForTimeout(1100)
-  assert.notEqual(before, await touch.locator('#detail').textContent())
+  // The path passes Lumi. At 1.1 s the rounded distance can be 3 m again.
+  await touch.waitForFunction(
+    () => /\b[12]\s*m/.test(document.querySelector('#detail').textContent),
+    null,
+    { timeout: 3500 }
+  )
+  const nearest = await touch.evaluate(distanceToLumi)
+  assert.ok(nearest < 3)
+  console.log('Touch movement toward Lumi: 3 m →', nearest, 'm')
   const mapBefore = await touch.locator('#mini').evaluate((c) => c.toDataURL())
   await moveTouch('touchStart', [
     [190, 218],

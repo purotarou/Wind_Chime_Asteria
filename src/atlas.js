@@ -1,3 +1,4 @@
+import { route, passes, entering, nextTurn } from './passage.js'
 import { tablet } from './device.js'
 import { limit } from './land.js'
 export const chartBounds = { x: -130, z: -165, span: 300 }
@@ -7,6 +8,9 @@ import { forest } from './space.js'
 import { tau, cos, sin } from './art.js'
 import { height, bells, motes, trail, clamp } from './land.js'
 const points = [
+  [-106, 100, '暁の岬'],
+  [-101, -22, '潮風の峠'],
+  [54, 60, '南の渡り道'],
   [-86, 38, '夕映えの高原'],
   [-85, -36, '風見の里'],
   [-55, -25, '青磁の湖'],
@@ -127,9 +131,9 @@ export function topography() {
     [-32, -8, 2, 2],
     [23, 46, 2, 2],
     [-82, -22, 3, 2.5],
-    [-94, -26, 3, 2.5],
+    [-90, -26, 3, 2.5],
     [-76, -14, 3, 2.5],
-    [-89, 23, 3, 2.5],
+    [-81, 24, 3, 2.5],
     [20, 8, 3, 2.5],
     [-31, 1, 3, 2.5],
     [16, 47, 3, 2.5],
@@ -246,6 +250,23 @@ export function cartography(ctx, pos, yaw, state, full, chart) {
     chartBounds.span * k,
     chartBounds.span * k
   )
+  if (state.chapter === 0 || entering(state)) {
+    ctx.save()
+    ctx.beginPath()
+    const first = state.chapter === 0 ? 0 : nextTurn(pos, state.passage) - 1
+    for (let i = first; i < route.length; i++) {
+      const [x, z] = route[i]
+      ctx.lineTo(x * k, (z + 4) * k)
+    }
+    ctx.strokeStyle = '#70482ab0'
+    ctx.lineWidth = full ? 5 : 4
+    ctx.stroke()
+    ctx.strokeStyle = '#fff1a2'
+    ctx.lineWidth = full ? 3 : 2
+    ctx.setLineDash([7, 4])
+    ctx.stroke()
+    ctx.restore()
+  }
   const mark = (x, z, s, color, w = 23) => {
     ctx.save()
     ctx.translate(x * k, (z + 4) * k)
@@ -277,6 +298,11 @@ export function cartography(ctx, pos, yaw, state, full, chart) {
       mark(x, z, '♫', state.songs.includes(i) ? '#4ffff0' : '#ffb7da', 27)
     )
     mark(0, 28, '⌂', 'white', 31)
+  }
+  if (full || state.chapter <= 1) {
+    for (const [i, index] of passes.entries())
+      mark(...route[index], '✦', state.passage > i ? '#70ffee' : '#ffdf81', 32)
+    mark(90, -124, '♛', '#ffe585', 36)
   }
   mark(garden.x, garden.z, '♪', state.garden ? '#9fffff' : 'white', full ? 35 : 26)
   for (const site of docks) mark(site.x, site.z, '⚓︎', '#fff3b3', full ? 24 : 22)

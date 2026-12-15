@@ -1,3 +1,4 @@
+import { headland, pathDistance, roadbed } from './passage.js'
 import { tablet } from './device.js'
 import { horizon } from './horizon.js'
 import { nightSky, dusk, amber, afterglow } from './skytime.js'
@@ -11,7 +12,10 @@ const hill = (x, z, a, b, w, d) => Math.exp(-(((x - a) / w) ** 2 + ((z - b) / d)
 export const terrain = { width: 288, depth: 200, x: 18, z: 5 }
 export const limit = { x: 10, z: -22, r: 204 }
 export function height(x, z) {
-  if (x < 33) return meadowHeight(x, z)
+  if (x < 33) {
+    const y = meadowHeight(x, z)
+    return x < -85 ? headland(x, z, y) : roadbed(x, z, y)
+  }
   const dx = x - 90
   const shore = Math.hypot(dx / 57, (z - 14) / 73)
   const apron = clamp((1.06 - shore) * 6.5)
@@ -29,9 +33,13 @@ export function height(x, z) {
   const east = -6 + (plain + 6) * apron
   const link = 3.3 - ((z - 46 - 2 * sin(x * 0.16)) / 5) ** 2
   let y = Math.max(east, x < 69 ? meadowHeight(x, z) : -6, x < 78 ? link : -6)
+  const strait = clamp((8.6 - Math.abs(x - 53 - 2.2 * sin(z * 0.12))) * 0.26) * clamp((45 - z) * 0.21)
+  y += (-6 - y) * strait
+  const pass = clamp((7 - Math.abs(z - 49)) * 0.38) * clamp((20 - Math.abs(x - 54)) * 0.14)
+  y += (4.2 - y) * pass
   const t = clamp((z + 48) / 8) * clamp((-z - 26) / 6) * clamp((9 - Math.abs(dx)) * 0.25)
   if (z < -38 && Math.abs(dx) < 3.9) y = Math.min(y, 3.82)
-  return y + (3.96 - y) * t
+  return roadbed(x, z, y + (3.96 - y) * t)
 }
 function meadowHeight(x, z) {
   const coast = Math.hypot((x + 26) / 88, (z - 5) / 85)
@@ -60,8 +68,10 @@ export const pathX = (z) =>
     ? 5 + 5 * sin((28 - z) * 0.22 - 1.57) + 4 * Math.exp((-z * z) / 50)
     : 4.05 + sin(z * 0.35) * 1.8 + Math.max(z, -20) * 1.16 + Math.max(0, -z - 20) * 0.91
 export function trail(x, z) {
+  const road = pathDistance(x, z)
   if (x > 42)
     return Math.min(
+      road,
       Math.abs(x - 90 - 3.1 * sin(z * 0.124) * clamp((z + 37) / 15)),
       Math.abs(z - 46 - 2 * sin(x * 0.16)) + Math.max(0, x - 90)
     )
@@ -69,6 +79,7 @@ export function trail(x, z) {
   const headland = Math.abs(x + 81 + 5 * sin(z * 0.09)) + Math.max(0, -z - 50, z - 49)
   const main = Math.abs(x - pathX(z)) * (z < 0 ? 0.68 : 0.9)
   return Math.min(
+    road,
     main,
     west,
     headland,

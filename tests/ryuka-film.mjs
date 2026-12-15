@@ -30,6 +30,7 @@ try {
   const r = await page.evaluate(async () => {
     const { test } = window
     const { render, game } = test
+    game.state.passage = 2
     game.state.wings = true // showcase the equipment in the isolated film context
     const { scoreTrack, chime } = await import('/src/sound.js')
     const W = 1600,

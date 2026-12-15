@@ -1,5 +1,9 @@
 # 制作の分担
 
+## 2026年12月15日　暁の岬
+
+Claude Codeに星門の意匠、Geminiに迂回距離と案内順の単体テストを依頼しました。Astraが地形と星門の配置、初期視点、地図、進行とセーブの互換性を実装し、通しプレイを検証。依頼内容は tasks/cape-arch.json と tasks/cape-test.json に保存しています。
+
 ## 2026年12月15日　iPad対応と空の宝箱
 
 - Gemini（gemini-4-carbon-medium）に画素数の計算と端末判定の単体テストを依頼。Mac用表示のiPad、通常のMac、Windowsタッチ、iPhoneと画質別の上限を tests/device.mjs に反映しました。

@@ -141,13 +141,15 @@ export function heavens(scene, sun, ambient, windows) {
       lantern.position.copy(closest.position)
       lantern.intensity = w * 5.5
     }
+    // Travelling changes the sightline even while the time of day stays fixed.
+    const vista = T.MathUtils.smoothstep(Math.hypot(pos.x - 90, pos.z + 113), 155, 255)
+    scene.fog.density = 0.0054 + w * 0.0011 + warm * 0.00091 - 0.00268 * vista
     if (last === w && lastWarm === warm) return
     last = w
     lastWarm = warm
     lights.children.forEach((o) => (o.material.opacity = w * 0.89))
     lantern.intensity = w * 5.5
     scene.fog.color.copy(noon).lerp(blue, w)
-    scene.fog.density = 0.0054 + w * 0.0011
     sun.intensity = 2.83 - w * 1.75
     sun.color.copy(daySun).lerp(nightSun, w)
     ambient.color.copy(C('#d4e7ff')).lerp(C('#7595ff'), w)
@@ -155,7 +157,6 @@ export function heavens(scene, sun, ambient, windows) {
     ambient.intensity = 1.47 - w * 0.34
     if (warm > 0.001) {
       scene.fog.color.lerp(C('#ffb391'), warm)
-      scene.fog.density += warm * 0.00091
       ambient.color.lerp(C('#d0b4ef'), warm)
       ambient.groundColor.lerp(C('#bf8299'), warm)
       sun.color.lerp(C('#ffb25e'), warm)

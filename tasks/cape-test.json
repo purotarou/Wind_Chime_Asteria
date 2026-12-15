@@ -1,0 +1,1 @@
+{"provider":"gemini","task":"Write a tiny JS node:test unit test imports ../src/passage.js. Test that mandatory sequential visits to two passes between cape and throne have straight-line sum > 1.35 times direct and that nextTurn does not skip upcoming gate when off-road. Only JS code in fenced block, <=20 lines.","files":["src/passage.js"]}

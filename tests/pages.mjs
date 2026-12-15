@@ -43,6 +43,8 @@ async function smoke(page, url) {
       'checks/pages-' + (apple ? 'webkit-' : '') + (url.startsWith('https') ? 'live' : 'local') + '.png',
   })
   await page.locator('#goal').waitFor({ state: 'visible' })
+  await page.locator('#castleHint').waitFor({ state: 'visible', timeout: 4500 })
+  assert.match(await page.locator('#castleHint').textContent(), /潮冠城/)
 
   const raw = await page.evaluate(() => window.__pct)
   const pct = raw.map((t) => {
